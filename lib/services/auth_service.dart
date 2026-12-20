@@ -1,3 +1,4 @@
+import 'diagnostics.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/user_model.dart';
@@ -40,7 +41,7 @@ class AuthService {
       // Create user profile
       final userModel = UserModel(
         uid: userCredential.user!.uid,
-        email: email,
+        email: userCredential.user!.email!,
         fullName: fullName,
         username: username,
         createdAt: DateTime.now(),
@@ -63,15 +64,23 @@ class AuthService {
 
   // Sign in with email and password
   Future<UserModel?> signInWithEmail({
+    Future<String?> Function()? askCode,
     required String email,
     required String password,
   }) async {
     try {
-      final userCredential = await _auth.signInWithEmailAndPassword(
-        email: email,
-        password: password,
-      );
+      late final UserCredential userCredential;
+      try{
+      userCredential = await Diagnostics.timed('password_login',()=>_auth.signInWithEmailAndPassword(email:email,password:password));
 
+      } on FirebaseAuthMultiFactorException catch(e) {
+        final hints=e.resolver.hints.where((h)=>h.factorId=='totp');
+        if(askCode==null||hints.isEmpty)throw Exception('This account requires an authenticator.');
+        final code=await askCode();
+        if(code==null)throw Exception('Verification cancelled.');
+        final assertion=await TotpMultiFactorGenerator.getAssertionForSignIn(hints.first.uid,code);
+        userCredential=await e.resolver.resolveSignIn(assertion);
+      }
       // Update last active
       await _firestore
           .collection('users')
@@ -124,7 +133,16 @@ class AuthService {
       final uid = _auth.currentUser?.uid;
       if (uid != null) {
         // Delete user data from Firestore
-        await _firestore.collection('users').doc(uid).delete();
+        final member=_firestore.collection('users').doc(uid);
+        await _firestore.runTransaction((tx)async{
+          final profile=(await tx.get(member)).data();
+          final handle=profile?['username'];
+          if(handle is String && handle.isNotEmpty && !handle.contains('/')){
+            final reservation=_firestore.collection('usernames').doc(handle.toLowerCase());
+            if((await tx.get(reservation)).data()?['uid']==uid)tx.delete(reservation);
+          }
+          tx.delete(member);
+        });
         
         // Delete authentication account
         await _auth.currentUser?.delete();

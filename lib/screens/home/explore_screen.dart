@@ -1,3 +1,4 @@
+import '../../core/design_system/hub.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
@@ -25,38 +26,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Row(
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                gradient: AppTheme.primaryGradient,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Icon(Icons.swap_horiz_rounded, color: Colors.white, size: 24),
-            ),
-            const SizedBox(width: 12),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  AppConfig.appName,
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
-                ),
-                Text(
-                  AppConfig.appTagline,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        fontSize: 10,
-                        color: AppTheme.textSecondaryColor,
-                      ),
-                ),
-              ],
-            ),
-          ],
-        ),
+        title: const Text('Explore skills'),
         actions: const [
           NotificationIcon(),
         ],
@@ -80,8 +50,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
               _buildQuickActions(context),
               const SizedBox(height: 24),
               
-              // Trending Skills
-              _buildSectionHeader('Trending Skills', onViewAll: () {
+              // Popular skills
+              _buildSectionHeader('Popular skills', onViewAll: () {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
@@ -159,8 +129,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
           const SizedBox(height: 20),
           
           // Stats Row
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
+          Wrap(spacing:14,runSpacing:10,alignment:WrapAlignment.spaceAround,
             children: [
               _buildStatItem('Level', '${user.level}', Icons.trending_up),
               _buildStatItem('XP', '${user.xpPoints}', Icons.stars),
@@ -211,13 +180,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
         _buildSectionHeader('Quick Actions'),
         const SizedBox(height: 12),
         // Grid layout for better alignment
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          crossAxisSpacing: 12,
-          mainAxisSpacing: 12,
-          childAspectRatio: 1.1,
+        HubGrid(min:160,
           children: [
             _buildActionCard(
               'Find Match',
@@ -316,7 +279,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
-              maxLines: 1,
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
             const SizedBox(height: 4),
@@ -358,7 +321,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
       spacing: 8,
       runSpacing: 8,
       children: topSkills.map((skill) => 
-        Chip(
+        ActionChip(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>FindMatchesScreen(initialSkill:skill))),
           label: Text(skill),
           backgroundColor: AppTheme.primaryColor.withOpacity(0.1),
           labelStyle: const TextStyle(

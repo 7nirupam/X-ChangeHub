@@ -1,3 +1,4 @@
+import '../../core/design_system/hub.dart';
 import 'package:flutter/material.dart';
 import '../../models/user_model.dart';
 import '../../services/user_service.dart';
@@ -42,7 +43,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
         title: const Text('Leaderboard'),
         centerTitle: true,
       ),
-      body: _isLoading
+      body: HubBody(child:_isLoading
           ? const Center(child: CircularProgressIndicator())
           : _topUsers.isEmpty
               ? const Center(child: Text('No users found'))
@@ -64,7 +65,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                     ),
                   ],
                 ),
-    );
+    ));
   }
 
   Widget _buildPodium() {

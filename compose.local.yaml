@@ -1,0 +1,17 @@
+services:
+  demo:
+    build: .
+    image: xchangehub:premium-local
+    command: ["node", "local.js"]
+    environment:
+      LOCAL_STUDIO_PORT: "8791"
+      LOCAL_CONTAINER: "1"
+    ports: ["127.0.0.1:8791:8791"]
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8791/health').then(r=>r.json()).then(s=>process.exit(s.ok&&s.mock?0:1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 3

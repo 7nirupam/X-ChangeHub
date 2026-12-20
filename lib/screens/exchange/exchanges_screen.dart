@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:url_launcher/url_launcher.dart';
+import '../../services/studio.dart';
 import '../../config/theme.dart';
 import '../../models/skill_exchange_model.dart';
 import '../../services/skill_exchange_service.dart';
@@ -337,37 +337,9 @@ class _ExchangesScreenState extends State<ExchangesScreen> with SingleTickerProv
                 children: [
                   Expanded(
                     child: OutlinedButton.icon(
-                      onPressed: () async {
-                        // Always open the default Google Meet link
-                        try {
-                          // Default meeting room for all skill exchanges
-                          const defaultMeetLink = 'https://meet.google.com/mqd-mrrv-afq';
-                          
-                          debugPrint('🎥 Opening Google Meet: $defaultMeetLink');
-                          
-                          final uri = Uri.parse(defaultMeetLink);
-                          if (await canLaunchUrl(uri)) {
-                            await launchUrl(
-                              uri,
-                              mode: LaunchMode.externalApplication,
-                            );
-                          } else {
-                            throw Exception('Could not launch meeting link');
-                          }
-                        } catch (e) {
-                          debugPrint('❌ Meeting error: $e');
-                          if (!mounted) return;
-                          
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text('Error opening meeting: $e'),
-                              backgroundColor: AppTheme.errorColor,
-                            ),
-                          );
-                        }
-                      },
+                      onPressed: () => openStudio(context, 'exchange', exchange.id),
                       icon: const Icon(Icons.video_call),
-                      label: const Text('Join Google Meet'),
+                      label: const Text('Join video'),
                     ),
                   ),
                   const SizedBox(width: 12),

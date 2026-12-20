@@ -28,6 +28,11 @@
     },
     "functions": [
         {
+            "source": "rtc-functions",
+            "codebase": "rtc",
+            "ignore": ["node_modules", "test", ".git", ".env*", "*.local", "*.log"]
+        },
+        {
             "source": "functions",
             "codebase": "default",
             "disallowLegacyRuntimeConfig": true,

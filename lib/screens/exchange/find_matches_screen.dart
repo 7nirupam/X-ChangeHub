@@ -9,7 +9,8 @@ import '../../config/theme.dart';
 import '../../widgets/exchange_dialogs.dart';
 
 class FindMatchesScreen extends StatefulWidget {
-  const FindMatchesScreen({super.key});
+  final String? initialSkill;
+  const FindMatchesScreen({super.key,this.initialSkill});
 
   @override
   State<FindMatchesScreen> createState() => _FindMatchesScreenState();
@@ -17,7 +18,7 @@ class FindMatchesScreen extends StatefulWidget {
 
 class _FindMatchesScreenState extends State<FindMatchesScreen> {
   final UserService _userService = UserService();
-  String? _selectedSkill;
+  late String? _selectedSkill=widget.initialSkill;
   List<UserModel> _matches = [];
   bool _isLoading = false;
 

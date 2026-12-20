@@ -1,4 +1,3 @@
-import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../models/user_model.dart';
@@ -66,77 +65,6 @@ class UserService {
       });
     } catch (e) {
       throw Exception('Failed to update skills: $e');
-    }
-  }
-
-  // Add XP points and calculate level
-  Future<void> addXP(String uid, int xp, {String? badgeId}) async {
-    try {
-      final userDoc = await _firestore.collection('users').doc(uid).get();
-      final user = UserModel.fromMap(userDoc.data()!);
-      
-      final newXP = user.xpPoints + xp;
-      final newLevel = _calculateLevel(newXP);
-      
-      final updates = <String, dynamic>{
-        'xpPoints': newXP,
-        'level': newLevel,
-      };
-
-      // Add badge if earned
-      if (badgeId != null && !user.badges.contains(badgeId)) {
-        updates['badges'] = FieldValue.arrayUnion([badgeId]);
-      }
-
-      await _firestore.collection('users').doc(uid).update(updates);
-    } catch (e) {
-      throw Exception('Failed to add XP: $e');
-    }
-  }
-
-  // Calculate level from XP
-  int _calculateLevel(int xp) {
-    // Level = sqrt(XP / 100)
-    return sqrt(xp / 100).floor() + 1;
-  }
-
-  // Update rating
-  Future<void> updateRating(String uid, double newRating) async {
-    try {
-      final userDoc = await _firestore.collection('users').doc(uid).get();
-      final user = UserModel.fromMap(userDoc.data()!);
-      
-      final totalRatings = user.totalRatings + 1;
-      final avgRating = ((user.averageRating * user.totalRatings) + newRating) / totalRatings;
-
-      await _firestore.collection('users').doc(uid).update({
-        'averageRating': avgRating,
-        'totalRatings': totalRatings,
-      });
-    } catch (e) {
-      throw Exception('Failed to update rating: $e');
-    }
-  }
-
-  // Increment completed exchanges
-  Future<void> incrementCompletedExchanges(String uid) async {
-    try {
-      await _firestore.collection('users').doc(uid).update({
-        'completedExchanges': FieldValue.increment(1),
-      });
-    } catch (e) {
-      throw Exception('Failed to update exchanges: $e');
-    }
-  }
-
-  // Increment completed projects
-  Future<void> incrementCompletedProjects(String uid) async {
-    try {
-      await _firestore.collection('users').doc(uid).update({
-        'completedProjects': FieldValue.increment(1),
-      });
-    } catch (e) {
-      throw Exception('Failed to update projects: $e');
     }
   }
 

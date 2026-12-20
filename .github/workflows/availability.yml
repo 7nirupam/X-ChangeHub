@@ -1,0 +1,19 @@
+name: Mobile API availability
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '7,37 * * * *'
+permissions:
+  contents: read
+jobs:
+  reachability:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node scripts/check-availability.mjs
+        env:
+          XCH_TELEGRAM_TOKEN: ${{ secrets.XCH_TELEGRAM_TOKEN }}
+          XCH_TELEGRAM_CHAT: ${{ secrets.XCH_TELEGRAM_CHAT }}

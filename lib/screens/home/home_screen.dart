@@ -1,86 +1,51 @@
 import 'package:flutter/material.dart';
-import '../../config/theme.dart';
-import 'explore_screen.dart';
+import 'package:provider/provider.dart';
+import '../../services/growth.dart';
+import '../growth/dashboard.dart';
+import '../growth/learn.dart';
 import '../exchange/exchanges_screen.dart';
 import '../freelance/marketplace_screen.dart';
 import '../profile/profile_screen.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
-
-  @override
-  State<HomeScreen> createState() => _HomeScreenState();
+ const HomeScreen({super.key,this.guest=false});
+ final bool guest;
+ @override State<HomeScreen> createState()=>_HomeScreenState();
 }
-
-class _HomeScreenState extends State<HomeScreen> {
-  int _currentIndex = 0;
-
-  late final List<Widget> _screens;
-
-  @override
-  void initState() {
-    super.initState();
-    _screens = [
-      const ExploreScreen(),
-      const ExchangesScreen(),
-      const MarketplaceScreen(),
-      const ProfileScreen(),
-    ];
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: IndexedStack(
-        index: _currentIndex,
-        children: _screens,
-      ),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.1),
-              blurRadius: 10,
-              offset: const Offset(0, -5),
-            ),
-          ],
-        ),
-        child: BottomNavigationBar(
-          currentIndex: _currentIndex,
-          onTap: (index) {
-            setState(() {
-              _currentIndex = index;
-            });
-          },
-          type: BottomNavigationBarType.fixed,
-          selectedItemColor: AppTheme.primaryColor,
-          unselectedItemColor: AppTheme.textSecondaryColor,
-          selectedFontSize: 12,
-          unselectedFontSize: 12,
-          items: const [
-            BottomNavigationBarItem(
-              icon: Icon(Icons.explore_outlined),
-              activeIcon: Icon(Icons.explore),
-              label: 'Explore',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.swap_horiz_outlined),
-              activeIcon: Icon(Icons.swap_horiz),
-              label: 'Exchanges',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.work_outline),
-              activeIcon: Icon(Icons.work),
-              label: 'Marketplace',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.person_outline),
-              activeIcon: Icon(Icons.person),
-              label: 'Profile',
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver{
+ int index=0;
+ late final Growth hub;
+ @override void initState(){
+  super.initState();
+  WidgetsBinding.instance.addObserver(this);
+  hub=widget.guest?Growth(true):context.read<Growth>();
+  hub.load();
+ }
+ @override void didChangeAppLifecycleState(AppLifecycleState state){
+  if(state==AppLifecycleState.resumed&&ModalRoute.of(context)?.isCurrent==true)hub.load();
+ }
+ @override void dispose(){WidgetsBinding.instance.removeObserver(this);if(widget.guest)hub.dispose();super.dispose();}
+ void select(int i)=>setState(()=>index=i);
+ @override Widget build(BuildContext context){
+  final guest=widget.guest;
+  return Scaffold(
+   body:IndexedStack(index:index,children:[
+    Dashboard(hub,select),
+    if(guest) GuestPeers(hub) else const ExchangesScreen(),
+    Learn(hub),
+    if(guest) GuestMarket(hub) else const MarketplaceScreen(),
+    if(guest) GuestAccount(hub) else const ProfileScreen(),
+   ]),
+   bottomNavigationBar:NavigationBar(
+    height:72,selectedIndex:index,onDestinationSelected:select,
+    backgroundColor:Colors.white,indicatorColor:const Color(0xffe3e0ff),
+    destinations:const [
+      NavigationDestination(icon:Icon(Icons.home_outlined),selectedIcon:Icon(Icons.home_rounded),label:'Home'),
+      NavigationDestination(icon:Icon(Icons.swap_horiz_rounded),label:'Exchange'),
+      NavigationDestination(icon:Icon(Icons.auto_awesome_outlined),selectedIcon:Icon(Icons.auto_awesome),label:'Learn'),
+      NavigationDestination(icon:Icon(Icons.storefront_outlined),label:'Market'),
+      NavigationDestination(icon:Icon(Icons.person_outline_rounded),label:'Profile'),
+    ]),
+  );
+ }
 }

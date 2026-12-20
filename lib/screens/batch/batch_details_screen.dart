@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:intl/intl.dart';
-import 'package:url_launcher/url_launcher.dart';
+import '../../services/studio.dart';
 import '../../config/theme.dart';
 import '../../models/batch_model.dart';
 import '../../services/batch_service.dart';
@@ -283,64 +283,12 @@ class _BatchDetailsScreenState extends State<BatchDetailsScreen> {
                   ),
                   const SizedBox(height: 24),
 
-                  // Meeting Link
-                  if (isEnrolled || isTutor) ...[
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF4285F4).withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: const Color(0xFF4285F4).withOpacity(0.3),
-                        ),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Row(
-                            children: [
-                              Icon(Icons.video_call,
-                                  color: Color(0xFF4285F4)),
-                              SizedBox(width: 8),
-                              Text(
-                                'Google Meet Link',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 16,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            _batch!.meetingLink ?? 'No link provided',
-                            style: const TextStyle(
-                              color: Color(0xFF4285F4),
-                              decoration: TextDecoration.underline,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          ElevatedButton.icon(
-                            onPressed: () async {
-                              if (_batch!.meetingLink != null) {
-                                final uri = Uri.parse(_batch!.meetingLink!);
-                                if (await canLaunchUrl(uri)) {
-                                  await launchUrl(uri,
-                                      mode: LaunchMode.externalApplication);
-                                }
-                              }
-                            },
-                            icon: const Icon(Icons.launch),
-                            label: const Text('Join Meeting'),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF4285F4),
-                            ),
-                          ),
-                        ],
-                      ),
+                  if (isEnrolled || isTutor)
+                    ElevatedButton.icon(
+                      onPressed: () => openStudio(context, 'batch', _batch!.id),
+                      icon: const Icon(Icons.video_call),
+                      label: const Text('Join video'),
                     ),
-                    const SizedBox(height: 24),
-                  ],
 
                   // Action Button
                   if (!isTutor)
