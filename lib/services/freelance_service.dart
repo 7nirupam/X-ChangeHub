@@ -1,3 +1,4 @@
+import 'completion_rewards.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:uuid/uuid.dart';
@@ -202,50 +203,22 @@ class FreelanceService {
         throw Exception('Project not assigned to anyone');
       }
 
-      await _firestore.collection('freelance_projects').doc(projectId).update({
-        'status': ProjectStatus.completed.name,
-        'completedAt': DateTime.now().toIso8601String(),
-        'rating': rating,
-        'review': review,
-        'isPaid': true,
-      });
-
-      // Update freelancer stats
-      await _userService.updateRating(project.assignedToId!, rating);
-      await _userService.incrementCompletedProjects(project.assignedToId!);
-      
-      // Award XP based on project difficulty
-      int xpReward = 100;
-      switch (project.difficulty) {
-        case ProjectDifficulty.beginner:
-          xpReward = 100;
-          break;
-        case ProjectDifficulty.intermediate:
-          xpReward = 250;
-          break;
-        case ProjectDifficulty.advanced:
-          xpReward = 500;
-          break;
-      }
-      
-      await _userService.addXP(project.assignedToId!, xpReward);
-
-      // Add to freelancer's portfolio
-      await _addToPortfolio(project, rating, review);
+      await commitCompletion(store:_firestore,collection:'freelance_projects',id:projectId,
+        recipient:project.assignedToId!,rating:rating,xp:switch(project.difficulty){
+          ProjectDifficulty.beginner=>100,ProjectDifficulty.intermediate=>250,ProjectDifficulty.advanced=>500},
+        changes:{'status':'completed','completedAt':DateTime.now().toIso8601String(),'rating':rating,'review':review,'isPaid':true},
+        portfolio:_portfolio(project,rating,review));
     } catch (e) {
       throw Exception('Failed to complete project: $e');
     }
   }
 
   // Add completed project to portfolio
-  Future<void> _addToPortfolio(
+  Map<String,dynamic> _portfolio(
     FreelanceProjectModel project,
     double rating,
     String? review,
-  ) async {
-    try {
-      if (project.assignedToId == null) return;
-
+  ) {
       final portfolioItem = PortfolioItemModel(
         id: _uuid.v4(),
         userId: project.assignedToId!,
@@ -265,13 +238,8 @@ class FreelanceService {
         },
       );
 
-      await _firestore
-          .collection('portfolio')
-          .doc(portfolioItem.id)
-          .set(portfolioItem.toMap());
-    } catch (e) {
-      throw Exception('Failed to add to portfolio: $e');
-    }
+    return portfolioItem.toMap();
+
   }
 
   // Cancel project

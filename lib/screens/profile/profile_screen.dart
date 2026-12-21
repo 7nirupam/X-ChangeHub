@@ -1,3 +1,7 @@
+import '../xubi_tour.dart';
+import '../../core/design_system/scenes.dart';
+
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
@@ -21,15 +25,18 @@ class ProfileScreen extends StatelessWidget {
     final user = authProvider.currentUser;
 
     if (user == null) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Profile'),
         actions: [
+          IconButton(
+            tooltip: 'Replay Xubi tour',
+            onPressed: () => XubiTour.open(context),
+            icon: const Icon(Icons.help_outline_rounded),
+          ),
           IconButton(
             icon: const Icon(Icons.edit),
             onPressed: () {
@@ -52,90 +59,90 @@ class ProfileScreen extends StatelessWidget {
       body: SingleChildScrollView(
         child: Column(
           children: [
-            // Header Section
             Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(24),
-              decoration: const BoxDecoration(
-                gradient: AppTheme.primaryGradient,
+              margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: sky,
+                borderRadius: BorderRadius.circular(28),
               ),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  CircleAvatar(
-                    radius: 50,
-                    backgroundColor: Colors.white,
-                    backgroundImage: user.profileImageUrl != null
-                        ? NetworkImage(user.profileImageUrl!)
-                        : null,
-                    child: user.profileImageUrl == null
-                        ? Text(
-                            user.fullName[0].toUpperCase(),
-                            style: const TextStyle(
-                              fontSize: 40,
-                              color: AppTheme.primaryColor,
-                              fontWeight: FontWeight.bold,
+                  Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 34,
+                        backgroundColor: Colors.white,
+                        backgroundImage: user.profileImageUrl != null
+                            ? NetworkImage(user.profileImageUrl!)
+                            : null,
+                        child: user.profileImageUrl == null
+                            ? Text(
+                                user.fullName.isEmpty
+                                    ? '?'
+                                    : user.fullName.characters.first
+                                          .toUpperCase(),
+                                style: const TextStyle(
+                                  color: midnight,
+                                  fontSize: 30,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              )
+                            : null,
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              user.fullName,
+                              style: const TextStyle(
+                                color: midnight,
+                                fontSize: 22,
+                                fontWeight: FontWeight.w900,
+                              ),
                             ),
-                          )
-                        : null,
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    user.fullName,
-                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
+                            Text(
+                              '@${user.username}',
+                              style: const TextStyle(color: midnight),
+                            ),
+                          ],
                         ),
+                      ),
+                    ],
                   ),
-                  Text(
-                    '@${user.username}',
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          color: Colors.white70,
-                        ),
-                  ),
-                  if (user.bio != null && user.bio!.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    Text(
-                      user.bio!,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: Colors.white.withOpacity(0.9),
-                          ),
-                      textAlign: TextAlign.center,
+                  if (user.bio?.isNotEmpty == true)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 14),
+                      child: Text(
+                        user.bio!,
+                        style: const TextStyle(color: midnight),
+                      ),
                     ),
-                  ],
-                ],
-              ),
-            ),
-
-            // Stats Section
-            Container(
-              padding: const EdgeInsets.symmetric(vertical: 20),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  _buildStatColumn(
-                    context,
-                    'Level',
-                    '${user.level}',
-                    Icons.trending_up,
-                  ),
-                  _buildStatColumn(
-                    context,
-                    'XP Points',
-                    '${user.xpPoints}',
-                    Icons.stars,
-                  ),
-                  _buildStatColumn(
-                    context,
-                    'Rating',
-                    user.averageRating.toStringAsFixed(1),
-                    Icons.star,
+                  const SizedBox(height: 18),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _metric(
+                        'Level',
+                        '${user.level}',
+                        Icons.trending_up,
+                        Colors.white,
+                      ),
+                      _metric('XP Points', '${user.xpPoints}', Icons.bolt, sun),
+                      _metric(
+                        'Rating',
+                        user.averageRating.toStringAsFixed(1),
+                        Icons.star,
+                        mint,
+                      ),
+                    ],
                   ),
                 ],
               ),
             ),
-
-            const Divider(),
-
             // Skills Section
             _buildSection(
               context,
@@ -156,46 +163,42 @@ class ProfileScreen extends StatelessWidget {
               userName: user.fullName,
             ),
 
-            // Achievements Section
             Padding(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     'Achievements',
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
+                    style: Theme.of(context).textTheme.titleLarge,
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _buildAchievement(
-                        context,
+                      _metric(
                         'Exchanges',
                         '${user.completedExchanges}',
                         Icons.swap_horiz,
+                        mint,
                       ),
-                      _buildAchievement(
-                        context,
+                      _metric(
                         'Projects',
                         '${user.completedProjects}',
                         Icons.work,
+                        peach,
                       ),
-                      _buildAchievement(
-                        context,
+                      _metric(
                         'Badges',
                         '${user.badges.length}',
                         Icons.military_tech,
+                        lilac,
                       ),
                     ],
                   ),
                 ],
               ),
             ),
-
             // Mentor Quality & Reputation Section
             _buildMentorQualitySection(context, user.uid),
 
@@ -243,7 +246,8 @@ class ProfileScreen extends StatelessWidget {
             ),
 
             // Reviewer Verification Portal Button (only visible if reviewer/admin)
-            FutureBuilder<bool>(
+            if (Firebase.apps.isNotEmpty)
+              FutureBuilder<bool>(
               future: VerificationService().isReviewer(),
               builder: (context, snapshot) {
                 if (snapshot.data == true) {
@@ -301,32 +305,39 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildStatColumn(BuildContext context, String label, String value, IconData icon) {
-    return Column(
-      children: [
-        Container(
-          padding: const EdgeInsets.all(12),
+  Widget _metric(String label, String value, IconData icon, Color color) =>
+      Expanded(
+        child: Container(
+          margin: const EdgeInsets.symmetric(horizontal: 3),
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 3),
           decoration: BoxDecoration(
-            color: AppTheme.primaryColor.withOpacity(0.1),
-            borderRadius: BorderRadius.circular(12),
+            color: color,
+            borderRadius: BorderRadius.circular(18),
           ),
-          child: Icon(icon, color: AppTheme.primaryColor, size: 30),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          value,
-          style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                fontWeight: FontWeight.bold,
+          child: Column(
+            children: [
+              Icon(icon, color: midnight),
+              Text(
+                value,
+                style: const TextStyle(
+                  color: midnight,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w900,
+                ),
               ),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: midnight,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
         ),
-        Text(
-          label,
-          style: Theme.of(context).textTheme.bodyMedium,
-        ),
-      ],
-    );
-  }
-
+      );
   Widget _buildSection(
     BuildContext context,
     String title,
@@ -336,24 +347,30 @@ class ProfileScreen extends StatelessWidget {
     String? userId,
     String? userName,
   }) {
-    return Padding(
-      padding: const EdgeInsets.all(20),
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+      ),
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             title,
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
+            style: Theme.of(
+              context,
+            ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 12),
           if (items.isEmpty)
             Text(
               'No skills added yet',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppTheme.textSecondaryColor,
-                  ),
+                color: AppTheme.textSecondaryColor,
+              ),
             )
           else
             Wrap(
@@ -368,6 +385,7 @@ class ProfileScreen extends StatelessWidget {
                   label: Text(
                     isVerified ? '$skill (XchangeHub Verified)' : skill,
                   ),
+                  side: BorderSide.none,
                   backgroundColor: color.withValues(alpha: 0.1),
                   labelStyle: TextStyle(
                     color: color,
@@ -400,32 +418,6 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildAchievement(BuildContext context, String label, String value, IconData icon) {
-    return Column(
-      children: [
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            gradient: AppTheme.successGradient,
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Icon(icon, color: Colors.white, size: 32),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          value,
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-        ),
-        Text(
-          label,
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
-      ],
-    );
-  }
-
   void _showLogoutDialog(BuildContext context, AuthProvider authProvider) {
     showDialog(
       context: context,
@@ -441,10 +433,9 @@ class ProfileScreen extends StatelessWidget {
             onPressed: () async {
               await authProvider.signOut();
               if (context.mounted) {
-                Navigator.of(context).pushNamedAndRemoveUntil(
-                  '/login',
-                  (route) => false,
-                );
+                Navigator.of(
+                  context,
+                ).pushNamedAndRemoveUntil('/login', (route) => false);
               }
             },
             style: ElevatedButton.styleFrom(
@@ -458,6 +449,7 @@ class ProfileScreen extends StatelessWidget {
   }
 
   Widget _buildMentorQualitySection(BuildContext context, String userId) {
+    if (Firebase.apps.isEmpty) return const SizedBox.shrink();
     final qualityService = MentorQualityService();
 
     return StreamBuilder<MentorMetricsModel?>(

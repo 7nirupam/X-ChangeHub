@@ -1,3 +1,20 @@
+node_modules/
+.env
+*.db*
+# Local platform configuration and test evidence
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+**/serviceAccount*.json
+**/firebase-adminsdk*.json
+**/key.properties
+**/local.properties
+**/node_modules/
+**/staging.google-services.json
+**/google-services.staging.json
+**/GoogleService-Info.staging.plist
 # Miscellaneous
 *.class
 *.log

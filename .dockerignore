@@ -1,0 +1,12 @@
+**
+!build/
+!build/web/
+!build/web/**
+!studio/
+!studio/package*.json
+!studio/*.js
+!studio/plans.json
+!studio/public/
+!studio/public/**
+!rtc-functions/
+!rtc-functions/access.js

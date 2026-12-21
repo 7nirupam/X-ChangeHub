@@ -1,0 +1,10 @@
+import {readFileSync,writeFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const base=readFileSync(process.argv[2],'utf8');
+const rules=readFileSync(new URL('../../firestore.rules',import.meta.url),'utf8');
+const start=base.indexOf('    match /users/{userId}');
+const end=base.indexOf('      // Allow owner',start);
+const prefix=rules.slice(rules.indexOf('    function ownsHandle'),rules.indexOf('      allow update: if chooseMissingHandle'));
+assert(start>0&&end>start&&prefix.includes('ownsHandle(userId)'));
+assert(!base.includes('match /usernames/')&&base.includes("hasAny(['email'])"));
+writeFileSync(process.argv[3],base.slice(0,start)+prefix+'      allow update: if chooseMissingHandle(userId);\n'+base.slice(end).replace("hasAny(['email'])","hasAny(['email','uid','username'])"));

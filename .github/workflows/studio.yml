@@ -1,0 +1,22 @@
+name: Studio
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get && flutter analyze --no-fatal-infos && flutter test && flutter build web
+      - run: npm ci && npm run lint && npm test && npm run smoke
+        working-directory: studio
+      - run: docker build -t xchangehub .

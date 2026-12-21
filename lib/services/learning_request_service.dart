@@ -2,17 +2,16 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:uuid/uuid.dart';
 import '../models/learning_request_model.dart';
-import '../models/user_model.dart';
+
 import '../models/skill_exchange_model.dart';
 import 'user_service.dart';
-import 'skill_exchange_service.dart';
 import 'notification_service.dart';
 
 class LearningRequestService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final UserService _userService = UserService();
-  final SkillExchangeService _exchangeService = SkillExchangeService();
+
   final NotificationService _notificationService = NotificationService();
   final Uuid _uuid = const Uuid();
 
@@ -160,8 +159,9 @@ class LearningRequestService {
         scheduledDateTime = DateTime.now().add(const Duration(days: 1, hours: 21));
       }
 
-      // Create exchange document directly (already accepted status)
-      await _firestore.collection('skill_exchanges').doc(exchangeId).set({
+      final batch=_firestore.batch();
+      batch.set(_firestore.collection('skill_exchanges').doc(exchangeId),{
+        'learningRequestId': requestId,
         'id': exchangeId,
         'requesterId': request.learnerId, // Learner is the requester
         'requesterName': request.learnerName,
@@ -181,7 +181,7 @@ class LearningRequestService {
       });
 
       // Update request as accepted
-      await _firestore.collection('learning_requests').doc(requestId).update({
+      batch.update(_firestore.collection('learning_requests').doc(requestId),{
         'status': LearningRequestStatus.accepted.name,
         'acceptedByTutorId': uid,
         'acceptedByTutorName': tutor.fullName,
@@ -189,6 +189,7 @@ class LearningRequestService {
         'exchangeId': exchangeId,
       });
 
+      await batch.commit();
       // Send notification to learner
       await _notificationService.createNotification(
         userId: request.learnerId,

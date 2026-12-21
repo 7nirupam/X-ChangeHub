@@ -39,11 +39,11 @@ service cloud.firestore {
     
     // Users collection
     match /users/{userId} {
-      allow read: if true; // Public profiles (needed for username check during signup)
-      allow create: if isOwner(userId);
+      allow read: if isAuthenticated();
+      allow create: if isOwner(userId) && !('email' in request.resource.data);
       
-      // Allow owner to update profile (without tampering protected fields) or bounded stat updates
-      allow update: if (isOwner(userId) && userProtectedFieldsUnchanged()) || isStatRewardUpdate();
+      // Allow owner to update profile (without tampering protected fields or email) or bounded stat updates
+      allow update: if !request.resource.data.diff(resource.data).affectedKeys().hasAny(['email']) && ((isOwner(userId) && userProtectedFieldsUnchanged()) || isStatRewardUpdate());
       
       allow delete: if isOwner(userId);
     }

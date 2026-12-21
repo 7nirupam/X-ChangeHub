@@ -6,7 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../providers/auth_provider.dart';
 import '../../config/theme.dart';
 import '../../config/app_config.dart';
-import '../../models/user_model.dart';
+
 
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({super.key});

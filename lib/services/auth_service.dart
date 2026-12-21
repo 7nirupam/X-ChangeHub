@@ -1,3 +1,4 @@
+import 'diagnostics.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/user_model.dart';
@@ -116,12 +117,12 @@ class AuthService {
         lastActive: DateTime.now(),
       );
 
-      // Save to Firestore
+      // Save to Firestore (omit email per firestore.rules privacy constraint)
       try {
         await _firestore
             .collection('users')
             .doc(userCredential.user!.uid)
-            .set(userModel.toMap());
+            .set(userModel.toMap()..remove('email'));
       } catch (firestoreError) {
         // Safe rollback: if Firestore profile creation fails, remove the auth user
         // to avoid orphaned auth credentials without a profile
@@ -139,15 +140,23 @@ class AuthService {
 
   // Sign in with email and password
   Future<UserModel?> signInWithEmail({
+    Future<String?> Function()? askCode,
     required String email,
     required String password,
   }) async {
     try {
-      final userCredential = await _auth.signInWithEmailAndPassword(
-        email: email,
-        password: password,
-      );
+      late final UserCredential userCredential;
+      try{
+      userCredential = await Diagnostics.timed('password_login',()=>_auth.signInWithEmailAndPassword(email:email,password:password));
 
+      } on FirebaseAuthMultiFactorException catch(e) {
+        final hints=e.resolver.hints.where((h)=>h.factorId=='totp');
+        if(askCode==null||hints.isEmpty)throw Exception('This account requires an authenticator.');
+        final code=await askCode();
+        if(code==null)throw Exception('Verification cancelled.');
+        final assertion=await TotpMultiFactorGenerator.getAssertionForSignIn(hints.first.uid,code);
+        userCredential=await e.resolver.resolveSignIn(assertion);
+      }
       // Update last active
       await _firestore
           .collection('users')
@@ -160,7 +169,7 @@ class AuthService {
           .doc(userCredential.user!.uid)
           .get();
 
-      return UserModel.fromMap(userData.data()!);
+      return UserModel.fromMap({...userData.data()!, 'email':userCredential.user!.email??''});
     } on FirebaseAuthException catch (e) {
       throw Exception(_handleAuthError(e.code));
     } catch (e) {
@@ -200,7 +209,16 @@ class AuthService {
       final uid = _auth.currentUser?.uid;
       if (uid != null) {
         // Delete user data from Firestore
-        await _firestore.collection('users').doc(uid).delete();
+        final member=_firestore.collection('users').doc(uid);
+        await _firestore.runTransaction((tx)async{
+          final profile=(await tx.get(member)).data();
+          final handle=profile?['username'];
+          if(handle is String && handle.isNotEmpty && !handle.contains('/')){
+            final reservation=_firestore.collection('usernames').doc(handle.toLowerCase());
+            if((await tx.get(reservation)).data()?['uid']==uid)tx.delete(reservation);
+          }
+          tx.delete(member);
+        });
         
         // Delete authentication account
         await _auth.currentUser?.delete();

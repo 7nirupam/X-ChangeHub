@@ -135,7 +135,8 @@ class PrivacyPolicyScreen extends StatelessWidget {
               description: 'We request notification permission to:',
               uses: [
                 'Notify you about new skill exchange requests',
-                'Alert you about upcoming scheduled sessions',
+                'Receive team announcements sent to your account or everyone',
+                  'Register your device token with your account for delivery',
                 'Inform you about messages from other users',
                 'Remind you about important events and deadlines',
                 'Update you about your achievements and milestones',

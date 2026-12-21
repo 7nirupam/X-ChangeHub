@@ -1,3 +1,4 @@
+import '../../core/design_system/scenes.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../models/user_model.dart';
@@ -9,16 +10,24 @@ import '../../config/theme.dart';
 import '../../widgets/exchange_dialogs.dart';
 
 class FindMatchesScreen extends StatefulWidget {
-  const FindMatchesScreen({super.key});
+  final String? initialSkill;
+  final Future<List<UserModel>> Function(String)? search;
+  final ValueChanged<UserModel>? onRequest;
+  const FindMatchesScreen({
+    super.key,
+    this.initialSkill,
+    this.search,
+    this.onRequest,
+  });
 
   @override
   State<FindMatchesScreen> createState() => _FindMatchesScreenState();
 }
 
 class _FindMatchesScreenState extends State<FindMatchesScreen> {
-  final UserService _userService = UserService();
-  String? _selectedSkill;
+  late String? _selectedSkill = widget.initialSkill;
   List<UserModel> _matches = [];
+  bool searched = false;
   bool _isLoading = false;
 
   Future<void> _searchMatches() async {
@@ -29,8 +38,12 @@ class _FindMatchesScreenState extends State<FindMatchesScreen> {
     });
 
     try {
-      final users = await _userService.searchUsersBySkill(_selectedSkill!);
+      final users =
+          await (widget.search?.call(_selectedSkill!) ??
+              UserService().searchUsersBySkill(_selectedSkill!));
+      if (!mounted) return;
       setState(() {
+        searched = true;
         _matches = users;
         _isLoading = false;
       });
@@ -39,9 +52,9 @@ class _FindMatchesScreenState extends State<FindMatchesScreen> {
         _isLoading = false;
       });
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error: $e')));
       }
     }
   }
@@ -51,15 +64,16 @@ class _FindMatchesScreenState extends State<FindMatchesScreen> {
     final currentUser = authProvider.currentUser;
 
     if (currentUser == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please login first')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Please login first')));
       return;
     }
 
     // For first 3 exchanges, skills to teach is not required
     // After 3 exchanges, user must have skills to teach
-    if (currentUser.completedExchanges >= 3 && currentUser.skillsToTeach.isEmpty) {
+    if (currentUser.completedExchanges >= 3 &&
+        currentUser.skillsToTeach.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -87,10 +101,12 @@ class _FindMatchesScreenState extends State<FindMatchesScreen> {
     try {
       final exchangeService = SkillExchangeService();
       final skillOffered = result['skillOffered'];
-      
+
       await exchangeService.createExchangeRequest(
         teacherId: teacher.uid,
-        skillOffered: skillOffered ?? 'Free Exchange', // Use placeholder for free exchanges
+        skillOffered:
+            skillOffered ??
+            'Free Exchange', // Use placeholder for free exchanges
         skillRequested: _selectedSkill!,
         message: result['message'].isEmpty ? null : result['message'],
       );
@@ -99,7 +115,7 @@ class _FindMatchesScreenState extends State<FindMatchesScreen> {
 
       // Calculate remaining free exchanges
       final remainingAfter = 3 - currentUser.completedExchanges - 1;
-      
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -112,7 +128,7 @@ class _FindMatchesScreenState extends State<FindMatchesScreen> {
       );
     } catch (e) {
       if (!mounted) return;
-      
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Failed to send request: $e'),
@@ -125,9 +141,7 @@ class _FindMatchesScreenState extends State<FindMatchesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Find Learning Partners'),
-      ),
+      appBar: AppBar(title: const Text('Find Learning Partners')),
       body: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -139,26 +153,30 @@ class _FindMatchesScreenState extends State<FindMatchesScreen> {
             ),
             const SizedBox(height: 16),
             DropdownButtonFormField<String>(
+              isExpanded: true,
               initialValue: _selectedSkill,
               decoration: const InputDecoration(
                 labelText: 'Select a skill',
                 prefixIcon: Icon(Icons.school),
               ),
               items: AppConfig.popularSkills.map((skill) {
-                return DropdownMenuItem(
-                  value: skill,
-                  child: Text(skill),
-                );
+                return DropdownMenuItem(value: skill, child: Text(skill));
               }).toList(),
-              onChanged: (value) {
-                setState(() {
-                  _selectedSkill = value;
-                });
-              },
+              onChanged: _isLoading
+                  ? null
+                  : (value) {
+                      setState(() {
+                        searched = false;
+                        _matches = [];
+                        _selectedSkill = value;
+                      });
+                    },
             ),
             const SizedBox(height: 20),
             ElevatedButton(
-              onPressed: _isLoading ? null : _searchMatches,
+              onPressed: _isLoading || _selectedSkill == null
+                  ? null
+                  : _searchMatches,
               child: _isLoading
                   ? const SizedBox(
                       height: 20,
@@ -170,13 +188,13 @@ class _FindMatchesScreenState extends State<FindMatchesScreen> {
             const SizedBox(height: 24),
             Expanded(
               child: _matches.isEmpty
-                  ? Center(
-                      child: Text(
-                        _selectedSkill == null
-                            ? 'Select a skill to find matches'
-                            : 'No matches found. Try another skill!',
-                        style: Theme.of(context).textTheme.bodyLarge,
-                        textAlign: TextAlign.center,
+                  ? SingleChildScrollView(
+                      child: FeaturePanel(
+                        Scene.peers,
+                        searched ? 'No matches yet' : 'Meet a peer',
+                        searched
+                            ? 'Try another skill or post on the Learning Board.'
+                            : 'Choose a skill above to find someone who can teach it.',
                       ),
                     )
                   : ListView.builder(
@@ -184,6 +202,7 @@ class _FindMatchesScreenState extends State<FindMatchesScreen> {
                       itemBuilder: (context, index) {
                         final user = _matches[index];
                         return Card(
+                          color: [mint, sky, lilac, peach][index % 4],
                           margin: const EdgeInsets.only(bottom: 12),
                           child: ListTile(
                             leading: CircleAvatar(
@@ -191,7 +210,11 @@ class _FindMatchesScreenState extends State<FindMatchesScreen> {
                                   ? NetworkImage(user.profileImageUrl!)
                                   : null,
                               child: user.profileImageUrl == null
-                                  ? Text(user.fullName[0])
+                                  ? Text(
+                                      user.fullName.isEmpty
+                                          ? '?'
+                                          : user.fullName.characters.first,
+                                    )
                                   : null,
                             ),
                             title: Row(
@@ -216,7 +239,11 @@ class _FindMatchesScreenState extends State<FindMatchesScreen> {
                             ),
                             trailing: ElevatedButton(
                               onPressed: () async {
-                                await _requestExchange(user);
+                                if (widget.onRequest != null) {
+                                  widget.onRequest!(user);
+                                } else {
+                                  await _requestExchange(user);
+                                }
                               },
                               child: const Text('Connect'),
                             ),

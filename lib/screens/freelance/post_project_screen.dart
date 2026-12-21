@@ -1,6 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import '../../providers/auth_provider.dart';
 import '../../services/freelance_service.dart';
 import '../../config/theme.dart';
 import '../../config/app_config.dart';
@@ -51,7 +49,7 @@ class _PostProjectScreenState extends State<PostProjectScreen> {
     });
 
     try {
-      final authProvider = Provider.of<AuthProvider>(context, listen: false);
+
       final freelanceService = FreelanceService();
 
       await freelanceService.createProject(

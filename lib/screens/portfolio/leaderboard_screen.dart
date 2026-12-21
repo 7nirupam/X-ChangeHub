@@ -1,17 +1,19 @@
+import '../../core/design_system/scenes.dart';
+import '../../core/design_system/hub.dart';
 import 'package:flutter/material.dart';
 import '../../models/user_model.dart';
 import '../../services/user_service.dart';
 import '../../config/theme.dart';
 
 class LeaderboardScreen extends StatefulWidget {
-  const LeaderboardScreen({super.key});
+  final Future<List<UserModel>> Function()? load;
+  const LeaderboardScreen({super.key, this.load});
 
   @override
   State<LeaderboardScreen> createState() => _LeaderboardScreenState();
 }
 
 class _LeaderboardScreenState extends State<LeaderboardScreen> {
-  final UserService _userService = UserService();
   List<UserModel> _topUsers = [];
   bool _isLoading = true;
 
@@ -23,7 +25,10 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
 
   Future<void> _loadLeaderboard() async {
     try {
-      final users = await _userService.getLeaderboard(limit: 100);
+      final users =
+          await (widget.load?.call() ??
+              UserService().getLeaderboard(limit: 100));
+      if (!mounted) return;
       setState(() {
         _topUsers = users;
         _isLoading = false;
@@ -38,130 +43,104 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Leaderboard'),
-        centerTitle: true,
+      appBar: AppBar(title: const Text('Leaderboard'), centerTitle: true),
+      body: HubBody(
+        child: _isLoading
+            ? const Center(child: CircularProgressIndicator())
+            : _topUsers.isEmpty
+            ? const Center(child: Text('No users found'))
+            : ListView.builder(
+                padding: const EdgeInsets.all(14),
+                itemCount: _topUsers.length + (_topUsers.length >= 3 ? 1 : 0),
+                itemBuilder: (context, i) {
+                  if (_topUsers.length >= 3 && i == 0) return _buildPodium();
+                  final n = i - (_topUsers.length >= 3 ? 1 : 0);
+                  return _buildRankCard(_topUsers[n], n + 1);
+                },
+              ),
       ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : _topUsers.isEmpty
-              ? const Center(child: Text('No users found'))
-              : Column(
-                  children: [
-                    // Top 3 Podium
-                    if (_topUsers.length >= 3) _buildPodium(),
-
-                    // Rest of the list
-                    Expanded(
-                      child: ListView.builder(
-                        padding: const EdgeInsets.all(16),
-                        itemCount: _topUsers.length,
-                        itemBuilder: (context, index) {
-                          final user = _topUsers[index];
-                          return _buildRankCard(user, index + 1);
-                        },
-                      ),
-                    ),
-                  ],
-                ),
     );
   }
 
   Widget _buildPodium() {
     return Container(
-      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: midnight,
+        borderRadius: BorderRadius.circular(28),
+      ),
+      padding: const EdgeInsets.fromLTRB(12, 22, 12, 0),
+      margin: const EdgeInsets.only(bottom: 14),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          // 2nd Place
-          _buildPodiumItem(_topUsers[1], 2, 120, Colors.grey),
-          const SizedBox(width: 12),
-          // 1st Place
-          _buildPodiumItem(_topUsers[0], 1, 150, Colors.amber),
-          const SizedBox(width: 12),
-          // 3rd Place
-          _buildPodiumItem(_topUsers[2], 3, 100, Colors.brown),
+          for (final rank in [2, 1, 3])
+            Expanded(child: _buildPodiumItem(_topUsers[rank - 1], rank)),
         ],
       ),
     );
   }
 
-  Widget _buildPodiumItem(UserModel user, int rank, double height, Color color) {
+  Widget _buildPodiumItem(UserModel user, int rank) {
+    final color = [sun, mint, peach][rank - 1];
     return Column(
       children: [
-        Stack(
-          children: [
-            CircleAvatar(
-              radius: 30,
-              backgroundImage: user.profileImageUrl != null
-                  ? NetworkImage(user.profileImageUrl!)
-                  : null,
-              child: user.profileImageUrl == null
-                  ? Text(user.fullName[0])
-                  : null,
+        if (rank == 1)
+          const Icon(Icons.emoji_events_rounded, color: sun, size: 28),
+        CircleAvatar(
+          radius: 26,
+          foregroundColor: midnight,
+          backgroundColor: color,
+          backgroundImage: user.profileImageUrl == null
+              ? null
+              : NetworkImage(user.profileImageUrl!),
+          child: user.profileImageUrl == null
+              ? Text(
+                  user.fullName.isEmpty ? '?' : user.fullName.characters.first,
+                )
+              : null,
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Text(
+            user.fullName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
             ),
-            Positioned(
-              bottom: 0,
-              right: 0,
-              child: Container(
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  color: color,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 2),
+          ),
+        ),
+        Container(
+          width: double.infinity,
+          margin: const EdgeInsets.symmetric(horizontal: 3),
+          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 12),
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(19)),
+          ),
+          child: Column(
+            children: [
+              Text(
+                '#$rank',
+                style: const TextStyle(
+                  fontWeight: FontWeight.w900,
+                  color: midnight,
+                  fontSize: 22,
                 ),
+              ),
+              FittedBox(
+                fit: BoxFit.scaleDown,
                 child: Text(
-                  '$rank',
+                  '${user.xpPoints} XP',
                   style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 12,
+                    color: midnight,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        SizedBox(
-          width: 80,
-          child: Text(
-            user.fullName,
-            style: Theme.of(context).textTheme.bodySmall,
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Container(
-          width: 80,
-          height: height,
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [color, color.withOpacity(0.6)],
-            ),
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(8),
-            ),
-          ),
-          child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.stars, color: Colors.white),
-                Text(
-                  '${user.xpPoints}',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
+              SizedBox(height: [46.0, 22.0, 0.0][rank - 1]),
+            ],
           ),
         ),
       ],
