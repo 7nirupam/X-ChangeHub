@@ -1,3 +1,4 @@
+import 'studio_art.dart';
 import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -90,103 +91,139 @@ class Learn extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(18, 14, 18, 32),
             children: [
               previewNote(h),
-              if (!h.demo && !h.guest) ...[
-                tile(
-                  Icons.support_agent,
-                  'Support requests',
-                  'Read replies and follow up',
-                  () => push(c, SupportInbox(h)),
-                ),
-                tile(
-                  Icons.receipt_long_outlined,
-                  'Payment history',
-                  'Check bookings and payment status',
-                  () => push(c, SupportInbox(h, payments: true)),
-                ),
-              ],
-              if (h.data['daily'] is Data)
-                tile(
-                  Icons.quiz_outlined,
-                  'Daily quiz',
-                  'Practice and build your streak',
-                  () => push(c, DailyQuiz(h)),
-                ),
-              tile(
-                Icons.school_outlined,
-                h.premium ? 'Weekly plan' : 'Mentor chat',
+              StudioHero(
+                h.premium ? 'CAREER STUDIO' : 'DAILY PRACTICE',
+                profile?['goal'] ??
+                    (h.premium ? 'Pick your goal' : 'Ready to learn?'),
                 h.premium
-                    ? 'Practice, resources and check-ins'
-                    : 'Ask a career question',
-                () => push(
-                  c,
-                  h.premium
-                      ? (profile == null ? Onboard(h) : Roadmap(h))
-                      : CareerCoach(h),
-                ),
+                    ? (profile == null
+                          ? 'Build a path from your first skill to your first interview.'
+                          : 'Five missions · ${profile["hours"] ?? "–"} hours a week')
+                    : 'Find a partner or try a short challenge.',
+                action: h.premium
+                    ? (profile == null ? 'Build my roadmap' : 'View roadmap')
+                    : 'Find a partner',
+                tap: () => h.premium
+                    ? push(c, profile == null ? Onboard(h) : CareerCoach(h))
+                    : peers(c, h),
               ),
-              if (!h.premium) ...[
-                if (h.demo)
-                  for (final plan in h.plans)
-                    FilledButton(
-                      onPressed: () => buy(c, h, plan),
-                      child: Text('${plan["title"]} · ${price(plan)}'),
+              const SizedBox(height: 12),
+              if (h.data['daily'] is Data) ...[
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    Chip(
+                      avatar: const Icon(
+                        Icons.local_fire_department_rounded,
+                        color: Colors.deepOrange,
+                      ),
+                      label: Text('${h.data["daily"]["streak"]} day streak'),
                     ),
-                const SizedBox(height: 14),
-                tile(
-                  Icons.people_outline,
-                  'Keep learning for free',
-                  'Peer matching, mini groups and 15 min of daily video',
-                  () => peers(c, h),
-                  color: teal,
+                    Chip(
+                      avatar: const Icon(
+                        Icons.stars_rounded,
+                        color: Colors.amber,
+                      ),
+                      label: Text('${h.data["daily"]["points"]} points'),
+                    ),
+                  ],
                 ),
-              ] else ...[
-                banner(
-                  'PREMIUM  /  UNLIMITED STUDY',
-                  profile?['goal'] ?? 'Your career roadmap',
-                  profile == null
-                      ? 'Tell us your goal and weekly schedule to build a four-week plan.'
-                      : '4 weeks · ${profile["hours"]} hours per week · ${profile["rank"][0]} first',
-                  profile == null ? 'Build my roadmap' : 'View roadmap',
-                  () => push(c, profile == null ? Onboard(h) : CareerCoach(h)),
-                ),
-                if (h.data['expires'] != null)
-                  Text(
-                    'Active until ${DateFormat.yMMMd().format(DateTime.fromMillisecondsSinceEpoch(h.data["expires"]))}',
-                  ),
-                heading('Your learning space'),
-                tile(
-                  Icons.hub_outlined,
-                  'Professional network',
-                  'Career discussions and project feedback',
-                  () => push(c, Community(h)),
-                  color: teal,
-                ),
-                tile(
-                  Icons.library_books_outlined,
-                  'Learning resources',
-                  'Practical guides and reference material',
-                  () => push(c, Resources(h)),
-                ),
-                tile(
-                  Icons.support_agent,
-                  'Priority support',
-                  'Send a request to the support team',
-                  () => support(c, h),
-                ),
+                const SizedBox(height: 8),
               ],
+              if (h.demo && !h.premium)
+                for (final plan in h.plans)
+                  FilledButton(
+                    onPressed: () => buy(c, h, plan),
+                    child: Text('${plan["title"]} · ${price(plan)}'),
+                  ),
+              StudioGrid([
+                if (h.data['daily'] is Data)
+                  (
+                    'Daily quiz',
+                    Icons.bolt_rounded,
+                    sun,
+                    () => push(c, DailyQuiz(h)),
+                  ),
+                (
+                  'Mentor chat',
+                  Icons.forum_rounded,
+                  mint,
+                  () => push(
+                    c,
+                    h.premium && profile == null
+                        ? Onboard(h)
+                        : CareerCoach(h, startChat: true),
+                  ),
+                ),
+                if (h.premium) ...[
+                  (
+                    'Weekly plan',
+                    Icons.calendar_month_rounded,
+                    sky,
+                    () => push(c, profile == null ? Onboard(h) : Roadmap(h)),
+                  ),
+                  (
+                    'Professional network',
+                    Icons.hub_rounded,
+                    peach,
+                    () => push(c, Community(h)),
+                  ),
+                  (
+                    'Learning resources',
+                    Icons.auto_stories_rounded,
+                    lilac,
+                    () => push(c, Resources(h)),
+                  ),
+                  (
+                    'Priority support',
+                    Icons.support_agent_rounded,
+                    mint,
+                    () => support(c, h),
+                  ),
+                ],
+              ]),
+              if (h.premium && h.data['expires'] != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Text(
+                    'Premium until ${DateFormat.yMMMd().format(DateTime.fromMillisecondsSinceEpoch(h.data["expires"]))}',
+                  ),
+                ),
+              if (!h.demo && !h.guest)
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    TextButton.icon(
+                      icon: const Icon(Icons.inbox_outlined),
+                      label: const Text('Support requests'),
+                      onPressed: () => push(c, SupportInbox(h)),
+                    ),
+                    TextButton.icon(
+                      icon: const Icon(Icons.receipt_long_outlined),
+                      label: const Text('Payment history'),
+                      onPressed: () => push(c, SupportInbox(h, payments: true)),
+                    ),
+                  ],
+                ),
               if (booked.isNotEmpty) ...[
                 heading('My bookings'),
                 for (final l in booked) listing(c, l),
               ],
-              heading('Professional mentorship'),
-              const Text('Individual paid sessions · open to everyone'),
+              if (h.catalog.any(
+                (e) => e['kind'] == 'mentor' && !booked.contains(e),
+              ))
+                heading('Professional mentorship'),
+
               const SizedBox(height: 10),
               for (final l in h.catalog.where(
                 (l) => l['kind'] == 'mentor' && !booked.contains(l),
               ))
                 listing(c, l),
-              heading('Workshops & training'),
-              const Text('Separate tickets · open to everyone'),
+              if (h.catalog.any(
+                (e) => e['kind'] != 'mentor' && !booked.contains(e),
+              ))
+                heading('Workshops & training'),
+
               const SizedBox(height: 10),
               for (final l in h.catalog.where(
                 (l) => l['kind'] != 'mentor' && !booked.contains(l),
@@ -338,10 +375,11 @@ class _OnboardState extends State<Onboard> {
     super.initState();
     final p = widget.h.path?['profile'];
     if (p != null) {
-      goal.text = p['goal'];
-      level = p['level'];
-      hours = p['hours'];
-      rank = List<String>.from(p['rank']);
+      goal.text = p['goal'] ?? '';
+      level = p['level'] ?? level;
+      hours = (p['hours'] as num?)?.toInt().clamp(1, 60) ?? hours;
+      if (p['rank'] is List && (p['rank'] as List).isNotEmpty)
+        rank = List<String>.from(p['rank']);
     }
   }
 
@@ -376,53 +414,21 @@ class _OnboardState extends State<Onboard> {
             ],
           ),
           const SizedBox(height: 20),
-          Container(
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              color: const [
-                Color(0xffd6f1ff),
-                Color(0xffffebaf),
-                Color(0xffd6f5de),
-              ][step],
-              borderRadius: BorderRadius.circular(28),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(
-                  const [
-                    Icons.rocket_launch_rounded,
-                    Icons.explore,
-                    Icons.bolt,
-                  ][step],
-                  size: 48,
-                  color: const Color(0xff262642),
-                ),
-                const SizedBox(height: 20),
-                Text(
-                  [
-                    'Where are you headed?',
-                    'Choose a starting point',
-                    'Make it your own',
-                  ][step],
-                  style: const TextStyle(
-                    color: Color(0xff262642),
-                    fontWeight: FontWeight.w900,
-                    fontSize: 26,
-                  ),
-                ),
-                Text(
-                  [
-                    'Pick one target role. Your five missions will follow it.',
-                    'Choose the closest match for your experience.',
-                    'Move your favourite way to learn to the top.',
-                  ][step],
-                  style: const TextStyle(color: Color(0xff262642)),
-                ),
-              ],
-            ),
+          StudioHero(
+            'SETUP   0${step + 1} / 03',
+            [
+              'Where are you headed?',
+              'Choose a starting point',
+              'Make it your own',
+            ][step],
+            [
+              'Name a role you want to try.',
+              'Set a pace you can keep.',
+              'Put your favourite way to learn first.',
+            ][step],
+            tint: [sky, mint, peach][step],
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 18),
           if (step == 0) ...[
             TextField(
               controller: goal,
@@ -605,8 +611,12 @@ class _RoadmapState extends State<Roadmap> {
       body: ListView(
         padding: const EdgeInsets.all(18),
         children: [
-          heading(profile['goal']),
-          Text('${done.length} of 16 activities · On this device'),
+          StudioHero(
+            'WEEK ${week + 1}   /   PRACTICE',
+            profile['goal'],
+            '${done.length} of 16 activities · On this device',
+            tint: mint,
+          ),
           const SizedBox(height: 10),
           LinearProgressIndicator(
             value: done.length / 16,
@@ -639,10 +649,35 @@ class _RoadmapState extends State<Roadmap> {
             'peer': 'Get feedback',
           }.entries)
             Card(
+              color: done.contains('$week.${e.key}')
+                  ? mint
+                  : Theme.of(c).colorScheme.surfaceContainer,
               child: CheckboxListTile(
+                secondary: Icon(
+                  const {
+                    'read': Icons.explore,
+                    'practice': Icons.bolt,
+                    'project': Icons.construction,
+                    'peer': Icons.people,
+                  }[e.key],
+                  color: done.contains('$week.${e.key}') ? midnight : null,
+                ),
+                activeColor: midnight,
+                checkColor: Colors.white,
                 value: done.contains('$week.${e.key}'),
-                title: Text(e.value),
-                subtitle: Text(tasks[e.key]),
+                title: Text(
+                  e.value,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    color: done.contains('$week.${e.key}') ? midnight : null,
+                  ),
+                ),
+                subtitle: Text(
+                  tasks[e.key],
+                  style: TextStyle(
+                    color: done.contains('$week.${e.key}') ? midnight : null,
+                  ),
+                ),
                 onChanged: prefs == null
                     ? null
                     : (value) {

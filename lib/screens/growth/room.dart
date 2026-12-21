@@ -119,15 +119,15 @@ class _StudyRoomState extends State<StudyRoom> with WidgetsBindingObserver{
  if(camera!=null)return Center(child:CameraPreview(camera!));
  return AgoraVideoView(controller:VideoViewController(rtcEngine:engine!,canvas:const VideoCanvas(uid:0)));
  }
- @override Widget build(BuildContext c)=>Scaffold(backgroundColor:const Color(0xff161832),appBar:AppBar(title:const Text('Study room')),body:SafeArea(child:Column(children:[
+ @override Widget build(BuildContext c)=>Scaffold(backgroundColor:const Color(0xff161832),appBar:AppBar(backgroundColor:const Color(0xff161832),foregroundColor:Colors.white,title:const Text('Study room',style:TextStyle(color:Colors.white))),body:SafeArea(child:Column(children:[
  Padding(padding:const EdgeInsets.all(16),child:Text(widget.h.demo? 'TEST · ${audience?"Audience preview":"Local camera only"} · No call':'${audience?"Audience":"Study session"} · ${unlimited?"HD":"480p"}',style:const TextStyle(color:Colors.white70))),
  Expanded(child:error!=null?Center(child:Padding(padding:const EdgeInsets.all(24),child:Text(error!,style:const TextStyle(color:Colors.white)))):!connected?const Center(child:CircularProgressIndicator()):audience&&remote.isEmpty?const Center(child:Text('Waiting for the host',style:TextStyle(color:Colors.white))):GridView.count(crossAxisCount:remote.isEmpty||audience?1:2,childAspectRatio:0.8,children:[
  if(!audience)local(),for(final uid in remote)AgoraVideoView(controller:VideoViewController.remote(rtcEngine:engine!,canvas:VideoCanvas(uid:uid),connection:RtcConnection(channelId:channel)))])),
  if(error==null)Text(unlimited?'${clockTime(elapsed)} · Unlimited':'${clockTime(remaining)} remaining today',style:const TextStyle(color:Colors.white,fontSize:17)),
- Padding(padding:const EdgeInsets.all(16),child:Row(mainAxisAlignment:MainAxisAlignment.spaceEvenly,children:[
+ Padding(padding:const EdgeInsets.all(16),child:Wrap(alignment:WrapAlignment.center,spacing:12,runSpacing:8,children:[
  if(connected&&!audience&&!stopped)...[
- if(!simulated)IconButton.filled(onPressed:(){setState(()=>muted=!muted);engine?.muteLocalAudioStream(muted);},icon:Icon(muted?Icons.mic_off:Icons.mic)),
- IconButton.filled(onPressed:(){setState(()=>video=!video);engine?.muteLocalVideoStream(!video);if(camera!=null){video?camera!.resumePreview():camera!.pausePreview();}},icon:Icon(video?Icons.videocam:Icons.videocam_off))],
+ if(!simulated)IconButton.filled(tooltip:muted?"Unmute":"Mute",style:IconButton.styleFrom(backgroundColor:const Color(0xffc6baff),foregroundColor:const Color(0xff191936)),onPressed:(){setState(()=>muted=!muted);engine?.muteLocalAudioStream(muted);},icon:Icon(muted?Icons.mic_off:Icons.mic)),
+ IconButton.filled(tooltip:video?"Turn off video":"Turn on video",style:IconButton.styleFrom(backgroundColor:const Color(0xffa3eed7),foregroundColor:const Color(0xff191936)),onPressed:(){setState(()=>video=!video);engine?.muteLocalVideoStream(!video);if(camera!=null){video?camera!.resumePreview():camera!.pausePreview();}},icon:Icon(video?Icons.videocam:Icons.videocam_off))],
  FilledButton.icon(style:FilledButton.styleFrom(backgroundColor:Colors.red.shade700),onPressed:()=>Navigator.pop(c),icon:const Icon(Icons.call_end),label:const Text('Leave'))]))
  ])));
 }

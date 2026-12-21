@@ -1,3 +1,4 @@
+import '../../core/design_system/scenes.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../services/growth.dart';
@@ -95,36 +96,45 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         }
         return Scaffold(
           body: pages,
-          bottomNavigationBar: NavigationBar(
-            height: 72,
-            selectedIndex: index,
-            onDestinationSelected: select,
-            backgroundColor: Colors.white,
-            indicatorColor: const Color(0xffe3e0ff),
-            destinations: const [
-              NavigationDestination(
-                icon: Icon(Icons.home_outlined),
-                selectedIcon: Icon(Icons.home_rounded),
-                label: 'Home',
+          bottomNavigationBar: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(8, 2, 8, 8),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(28),
+                child: NavigationBar(
+                  height: 72,
+                  selectedIndex: index,
+                  onDestinationSelected: select,
+                  backgroundColor: Colors.white,
+                  indicatorColor: [lilac, mint, sun, peach, sky][index],
+                  destinations: const [
+                    NavigationDestination(
+                      icon: Icon(Icons.home_outlined),
+                      selectedIcon: Icon(Icons.home_rounded),
+                      label: 'Home',
+                    ),
+                    NavigationDestination(
+                      icon: Icon(Icons.swap_horiz_rounded),
+                      label: 'Exchange',
+                    ),
+                    NavigationDestination(
+                      icon: Icon(Icons.auto_awesome_outlined),
+                      selectedIcon: Icon(Icons.auto_awesome),
+                      label: 'Learn',
+                    ),
+                    NavigationDestination(
+                      icon: Icon(Icons.storefront_outlined),
+                      label: 'Market',
+                    ),
+                    NavigationDestination(
+                      icon: Icon(Icons.person_outline_rounded),
+                      label: 'Profile',
+                    ),
+                  ],
+                ),
               ),
-              NavigationDestination(
-                icon: Icon(Icons.swap_horiz_rounded),
-                label: 'Exchange',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.auto_awesome_outlined),
-                selectedIcon: Icon(Icons.auto_awesome),
-                label: 'Learn',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.storefront_outlined),
-                label: 'Market',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.person_outline_rounded),
-                label: 'Profile',
-              ),
-            ],
+            ),
           ),
         );
       },

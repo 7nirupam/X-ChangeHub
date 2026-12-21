@@ -1,3 +1,4 @@
+import '../../core/design_system/scenes.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../config/theme.dart';
@@ -20,7 +21,7 @@ class _BrowseBatchesScreenState extends State<BrowseBatchesScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Group Learning Batches'),
+        title: const Text('Mini Group Activities'),
         actions: [
           IconButton(
             icon: const Icon(Icons.add_circle_outline),
@@ -32,7 +33,7 @@ class _BrowseBatchesScreenState extends State<BrowseBatchesScreen> {
                 ),
               );
             },
-            tooltip: 'Create Batch',
+            tooltip: 'Create group',
           ),
         ],
       ),
@@ -43,43 +44,23 @@ class _BrowseBatchesScreenState extends State<BrowseBatchesScreen> {
             return const Center(child: CircularProgressIndicator());
           }
 
+          if (snapshot.hasError)
+            return SceneEmpty(
+              Scene.group,
+              'Connection interrupted',
+              'We couldn’t load this list.',
+              action: 'Try again',
+              tap: () => setState(() {}),
+            );
           if (!snapshot.hasData || snapshot.data!.isEmpty) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.groups_outlined,
-                    size: 80,
-                    color: Colors.grey.shade400,
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'No active batches',
-                    style: TextStyle(
-                      fontSize: 18,
-                      color: Colors.grey.shade600,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Be the first to create a group batch!',
-                    style: TextStyle(color: Colors.grey),
-                  ),
-                  const SizedBox(height: 24),
-                  ElevatedButton.icon(
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const CreateBatchScreen(),
-                        ),
-                      );
-                    },
-                    icon: const Icon(Icons.add),
-                    label: const Text('Create Batch'),
-                  ),
-                ],
+            return SceneEmpty(
+              Scene.group,
+              'Start a study circle',
+              'Pick a skill and a time to practise together.',
+              action: 'Create group',
+              tap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const CreateBatchScreen()),
               ),
             );
           }
@@ -100,10 +81,8 @@ class _BrowseBatchesScreenState extends State<BrowseBatchesScreen> {
   Widget _buildBatchCard(BatchModel batch) {
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
-      elevation: 2,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-      ),
+      elevation: 0,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       child: InkWell(
         onTap: () {
           Navigator.push(
@@ -113,7 +92,7 @@ class _BrowseBatchesScreenState extends State<BrowseBatchesScreen> {
             ),
           );
         },
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(24),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
@@ -127,7 +106,11 @@ class _BrowseBatchesScreenState extends State<BrowseBatchesScreen> {
                         ? NetworkImage(batch.tutorImageUrl!)
                         : null,
                     child: batch.tutorImageUrl == null
-                        ? Text(batch.tutorName[0])
+                        ? Text(
+                            batch.tutorName.isEmpty
+                                ? '?'
+                                : batch.tutorName.characters.first,
+                          )
                         : null,
                   ),
                   const SizedBox(width: 12),
@@ -141,9 +124,8 @@ class _BrowseBatchesScreenState extends State<BrowseBatchesScreen> {
                         ),
                         Text(
                           batch.skillToTeach,
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                color: AppTheme.primaryColor,
-                              ),
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: AppTheme.primaryColor),
                         ),
                       ],
                     ),
@@ -174,15 +156,8 @@ class _BrowseBatchesScreenState extends State<BrowseBatchesScreen> {
               ),
               const SizedBox(height: 16),
 
-              // Title
-              Text(
-                batch.title,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-              ),
-              const SizedBox(height: 8),
-
+              FeaturePanel(Scene.group, batch.title, 'Mini group activity'),
+              const SizedBox(height: 12),
               // Description
               Text(
                 batch.description,
@@ -201,10 +176,7 @@ class _BrowseBatchesScreenState extends State<BrowseBatchesScreen> {
                     Icons.calendar_today,
                     '${DateFormat('MMM dd').format(batch.startDate)} - ${DateFormat('MMM dd').format(batch.endDate)}',
                   ),
-                  _buildInfoChip(
-                    Icons.access_time,
-                    batch.timeSlot,
-                  ),
+                  _buildInfoChip(Icons.access_time, batch.timeSlot),
                   _buildInfoChip(
                     Icons.repeat,
                     _getScheduleText(batch.scheduleType),
@@ -262,10 +234,7 @@ class _BrowseBatchesScreenState extends State<BrowseBatchesScreen> {
         const SizedBox(width: 4),
         Text(
           label,
-          style: TextStyle(
-            fontSize: 12,
-            color: Colors.grey.shade600,
-          ),
+          style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
         ),
       ],
     );

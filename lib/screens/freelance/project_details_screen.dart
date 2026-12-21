@@ -1,3 +1,4 @@
+import '../../core/design_system/scenes.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
@@ -13,10 +14,7 @@ import 'applicants_list_screen.dart';
 class ProjectDetailsScreen extends StatefulWidget {
   final FreelanceProjectModel project;
 
-  const ProjectDetailsScreen({
-    super.key,
-    required this.project,
-  });
+  const ProjectDetailsScreen({super.key, required this.project});
 
   @override
   State<ProjectDetailsScreen> createState() => _ProjectDetailsScreenState();
@@ -25,7 +23,7 @@ class ProjectDetailsScreen extends StatefulWidget {
 class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
   final FreelanceService _freelanceService = FreelanceService();
   final UserService _userService = UserService();
-  
+
   late FreelanceProjectModel _project;
   UserModel? _client;
   UserModel? _assignedFreelancer;
@@ -42,12 +40,14 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
     try {
       // Load client info
       _client = await _userService.getUserById(_project.clientId);
-      
+
       // Load assigned freelancer if any
       if (_project.assignedToId != null) {
-        _assignedFreelancer = await _userService.getUserById(_project.assignedToId!);
+        _assignedFreelancer = await _userService.getUserById(
+          _project.assignedToId!,
+        );
       }
-      
+
       if (mounted) setState(() {});
     } catch (e) {
       // Handle error
@@ -68,7 +68,9 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
     if (!hasRequiredSkills) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('You need at least one of the required skills to apply'),
+          content: Text(
+            'You need at least one of the required skills to apply',
+          ),
           backgroundColor: AppTheme.errorColor,
         ),
       );
@@ -118,7 +120,7 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
   Future<void> _submitDeliverable() async {
     // TODO: Show dialog to upload deliverable
     final urlController = TextEditingController();
-    
+
     final result = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
@@ -188,10 +190,11 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
   Widget build(BuildContext context) {
     final authProvider = Provider.of<AuthProvider>(context);
     final currentUser = authProvider.currentUser;
-    
+
     final isMyProject = currentUser?.uid == _project.clientId;
     final isAssignedToMe = currentUser?.uid == _project.assignedToId;
-    final hasApplied = currentUser != null && _project.applicantIds.contains(currentUser.uid);
+    final hasApplied =
+        currentUser != null && _project.applicantIds.contains(currentUser.uid);
 
     return Scaffold(
       appBar: AppBar(
@@ -210,84 +213,14 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header Card
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                gradient: AppTheme.primaryGradient,
-                borderRadius: const BorderRadius.vertical(
-                  bottom: Radius.circular(20),
-                ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: _getStatusColor(_project.status),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          _project.status.name.toUpperCase(),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ),
-                      const Spacer(),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: _getDifficultyColor(_project.difficulty),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          _project.difficulty.name.toUpperCase(),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    _project.title,
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                        ),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      const Icon(Icons.attach_money, color: Colors.white, size: 32),
-                      Text(
-                        '\$${_project.budget.toStringAsFixed(0)}',
-                        style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                            ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Posted ${_formatDate(_project.createdAt)}',
-                    style: const TextStyle(color: Colors.white70),
-                  ),
-                ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 6, 18, 0),
+              child: FeaturePanel(
+                Scene.market,
+                _project.title,
+                '${_project.difficulty.name.toUpperCase()} · ${_project.status.name.toUpperCase()}\n\$${_project.budget.toStringAsFixed(0)} · Posted ${_formatDate(_project.createdAt)}',
               ),
             ),
-
             Padding(
               padding: const EdgeInsets.all(20),
               child: Column(
@@ -298,8 +231,8 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
                     Text(
                       'Client',
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     const SizedBox(height: 12),
                     Card(
@@ -313,7 +246,9 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
                               : null,
                         ),
                         title: Text(_client!.fullName),
-                        subtitle: Text('⭐ ${_client!.averageRating.toStringAsFixed(1)} • Level ${_client!.level}'),
+                        subtitle: Text(
+                          '⭐ ${_client!.averageRating.toStringAsFixed(1)} • Level ${_client!.level}',
+                        ),
                       ),
                     ),
                     const SizedBox(height: 20),
@@ -323,8 +258,8 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
                   Text(
                     'Description',
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   Text(
@@ -337,22 +272,27 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
                   Text(
                     'Required Skills',
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: _project.requiredSkills.map((skill) {
-                      final hasSkill = currentUser?.skillsToTeach.contains(skill) ?? false;
+                      final hasSkill =
+                          currentUser?.skillsToTeach.contains(skill) ?? false;
                       return Chip(
                         label: Text(skill),
                         backgroundColor: hasSkill
                             ? AppTheme.successColor.withOpacity(0.2)
                             : AppTheme.primaryColor.withOpacity(0.1),
                         avatar: hasSkill
-                            ? const Icon(Icons.check_circle, size: 20, color: AppTheme.successColor)
+                            ? const Icon(
+                                Icons.check_circle,
+                                size: 20,
+                                color: AppTheme.successColor,
+                              )
                             : null,
                       );
                     }).toList(),
@@ -360,10 +300,19 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
                   const SizedBox(height: 20),
 
                   // Project Details
-                  _buildDetailRow('Estimated Duration', '${_project.estimatedDuration} days'),
-                  _buildDetailRow('Applicants', '${_project.applicantIds.length} applied'),
+                  _buildDetailRow(
+                    'Estimated Duration',
+                    '${_project.estimatedDuration} days',
+                  ),
+                  _buildDetailRow(
+                    'Applicants',
+                    '${_project.applicantIds.length} applied',
+                  ),
                   if (_project.deadline != null)
-                    _buildDetailRow('Deadline', _formatDate(_project.deadline!)),
+                    _buildDetailRow(
+                      'Deadline',
+                      _formatDate(_project.deadline!),
+                    ),
                   const SizedBox(height: 20),
 
                   // Assigned Freelancer
@@ -371,24 +320,32 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
                     Text(
                       'Assigned Freelancer',
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     const SizedBox(height: 12),
                     Card(
                       color: AppTheme.successColor.withOpacity(0.1),
                       child: ListTile(
                         leading: CircleAvatar(
-                          backgroundImage: _assignedFreelancer!.profileImageUrl != null
-                              ? NetworkImage(_assignedFreelancer!.profileImageUrl!)
+                          backgroundImage:
+                              _assignedFreelancer!.profileImageUrl != null
+                              ? NetworkImage(
+                                  _assignedFreelancer!.profileImageUrl!,
+                                )
                               : null,
                           child: _assignedFreelancer!.profileImageUrl == null
                               ? Text(_assignedFreelancer!.fullName[0])
                               : null,
                         ),
                         title: Text(_assignedFreelancer!.fullName),
-                        subtitle: Text('⭐ ${_assignedFreelancer!.averageRating.toStringAsFixed(1)}'),
-                        trailing: const Icon(Icons.work, color: AppTheme.successColor),
+                        subtitle: Text(
+                          '⭐ ${_assignedFreelancer!.averageRating.toStringAsFixed(1)}',
+                        ),
+                        trailing: const Icon(
+                          Icons.work,
+                          color: AppTheme.successColor,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 20),
@@ -448,7 +405,10 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
                           ),
                         ),
                         const SizedBox(height: 12),
-                        _buildPaymentRow('Project Budget', '\$${_project.budget.toStringAsFixed(2)}'),
+                        _buildPaymentRow(
+                          'Project Budget',
+                          '\$${_project.budget.toStringAsFixed(2)}',
+                        ),
                         _buildPaymentRow(
                           'Platform Fee (${AppConfig.platformCommissionPercentage}%)',
                           '-\$${_project.platformFee.toStringAsFixed(2)}',
@@ -469,7 +429,12 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
           ],
         ),
       ),
-      bottomNavigationBar: _buildBottomBar(currentUser, isMyProject, isAssignedToMe, hasApplied),
+      bottomNavigationBar: _buildBottomBar(
+        currentUser,
+        isMyProject,
+        isAssignedToMe,
+        hasApplied,
+      ),
     );
   }
 
@@ -479,20 +444,19 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            label,
-            style: const TextStyle(color: Colors.grey),
-          ),
-          Text(
-            value,
-            style: const TextStyle(fontWeight: FontWeight.bold),
-          ),
+          Text(label, style: const TextStyle(color: Colors.grey)),
+          Text(value, style: const TextStyle(fontWeight: FontWeight.bold)),
         ],
       ),
     );
   }
 
-  Widget _buildPaymentRow(String label, String value, {bool isDeduction = false, bool isBold = false}) {
+  Widget _buildPaymentRow(
+    String label,
+    String value, {
+    bool isDeduction = false,
+    bool isBold = false,
+  }) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
@@ -517,7 +481,12 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
     );
   }
 
-  Widget? _buildBottomBar(UserModel? currentUser, bool isMyProject, bool isAssignedToMe, bool hasApplied) {
+  Widget? _buildBottomBar(
+    UserModel? currentUser,
+    bool isMyProject,
+    bool isAssignedToMe,
+    bool hasApplied,
+  ) {
     if (currentUser == null) return null;
 
     // Client (project owner) view
@@ -531,10 +500,11 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
                 final result = await Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (context) => ApplicantsListScreen(project: _project),
+                    builder: (context) =>
+                        ApplicantsListScreen(project: _project),
                   ),
                 );
-                
+
                 // Refresh if freelancer was assigned
                 if (result == true && mounted) {
                   _loadProjectData();
@@ -606,32 +576,6 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
     }
 
     return null;
-  }
-
-  Color _getStatusColor(ProjectStatus status) {
-    switch (status) {
-      case ProjectStatus.open:
-        return Colors.green;
-      case ProjectStatus.inProgress:
-        return Colors.blue;
-      case ProjectStatus.underReview:
-        return Colors.orange;
-      case ProjectStatus.completed:
-        return Colors.purple;
-      case ProjectStatus.cancelled:
-        return Colors.red;
-    }
-  }
-
-  Color _getDifficultyColor(ProjectDifficulty difficulty) {
-    switch (difficulty) {
-      case ProjectDifficulty.beginner:
-        return Colors.green;
-      case ProjectDifficulty.intermediate:
-        return Colors.orange;
-      case ProjectDifficulty.advanced:
-        return Colors.red;
-    }
   }
 
   String _formatDate(DateTime date) {

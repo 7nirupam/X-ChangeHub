@@ -1,3 +1,5 @@
+import 'find_matches_screen.dart';
+import '../../core/design_system/scenes.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../services/studio.dart';
@@ -43,11 +45,12 @@ class _ExchangesScreenState extends State<ExchangesScreen>
           unselectedLabelColor: AppTheme.textSecondaryColor,
           indicatorColor: AppTheme.primaryColor,
           isScrollable: true,
+          tabAlignment: TabAlignment.start,
           tabs: const [
             Tab(text: 'Pending'),
             Tab(text: 'Active'),
             Tab(text: 'Completed'),
-            Tab(icon: Icon(Icons.public), text: 'Learning Board'),
+            Tab(text: 'Learning Board'),
           ],
         ),
         actions: [
@@ -100,6 +103,14 @@ class _ExchangesScreenState extends State<ExchangesScreen>
           return const Center(child: CircularProgressIndicator());
         }
 
+        if (snapshot.hasError)
+          return SceneEmpty(
+            Scene.peers,
+            'Couldn’t load this list',
+            'Check your connection and try again.',
+            action: 'Retry',
+            tap: () => setState(() {}),
+          );
         if (!snapshot.hasData || snapshot.data!.isEmpty) {
           return _buildEmptyState('No pending requests', Icons.inbox);
         }
@@ -124,6 +135,14 @@ class _ExchangesScreenState extends State<ExchangesScreen>
           return const Center(child: CircularProgressIndicator());
         }
 
+        if (snapshot.hasError)
+          return SceneEmpty(
+            Scene.peers,
+            'Couldn’t load this list',
+            'Check your connection and try again.',
+            action: 'Retry',
+            tap: () => setState(() {}),
+          );
         if (!snapshot.hasData || snapshot.data!.isEmpty) {
           return _buildEmptyState('No active exchanges', Icons.swap_horiz);
         }
@@ -148,6 +167,14 @@ class _ExchangesScreenState extends State<ExchangesScreen>
           return const Center(child: CircularProgressIndicator());
         }
 
+        if (snapshot.hasError)
+          return SceneEmpty(
+            Scene.peers,
+            'Couldn’t load this list',
+            'Check your connection and try again.',
+            action: 'Retry',
+            tap: () => setState(() {}),
+          );
         if (!snapshot.hasData || snapshot.data!.isEmpty) {
           return _buildEmptyState(
             'No completed exchanges yet',
@@ -212,69 +239,17 @@ class _ExchangesScreenState extends State<ExchangesScreen>
   }) {
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
-      elevation: 2,
+      clipBehavior: Clip.antiAlias,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(14),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton.icon(
-                icon: const Icon(Icons.open_in_new),
-                label: const Text('Exchange details'),
-                onPressed: () => showModalBottomSheet<void>(
-                  context: context,
-                  showDragHandle: true,
-                  builder: (_) => SafeArea(
-                    child: SingleChildScrollView(child: ExchangeInfo(exchange)),
-                  ),
-                ),
-              ),
-            ),
-            Row(
-              children: [
-                CircleAvatar(
-                  backgroundImage: exchange.requesterImageUrl != null
-                      ? NetworkImage(exchange.requesterImageUrl!)
-                      : null,
-                  child: exchange.requesterImageUrl == null
-                      ? Text(
-                          exchange.requesterName.isEmpty
-                              ? '?'
-                              : exchange.requesterName[0],
-                        )
-                      : null,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        exchange.requesterName,
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      Text(
-                        'Wants to learn: ${exchange.skillRequested}',
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                      if (isActive || isCompleted)
-                        Text(
-                          'Teaching: ${exchange.skillOffered}',
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(color: AppTheme.primaryColor),
-                        ),
-                    ],
-                  ),
-                ),
-                if (isCompleted)
-                  Icon(
-                    Icons.check_circle,
-                    color: AppTheme.successColor,
-                    size: 32,
-                  ),
-              ],
+            ExchangeHeader(
+              exchange,
+              viewer: FirebaseAuth.instance.currentUser?.uid,
+              isActive: isActive,
+              isCompleted: isCompleted,
             ),
             if (exchange.message != null) ...[
               const SizedBox(height: 12),
@@ -301,11 +276,13 @@ class _ExchangesScreenState extends State<ExchangesScreen>
                       color: AppTheme.primaryColor,
                     ),
                     const SizedBox(width: 8),
-                    Text(
-                      'Scheduled: ${exchange.scheduledTime!.toString().substring(0, 16)}',
-                      style: const TextStyle(
-                        color: AppTheme.primaryColor,
-                        fontWeight: FontWeight.w500,
+                    Expanded(
+                      child: Text(
+                        'Scheduled: ${exchange.scheduledTime!.toString().substring(0, 16)}',
+                        style: const TextStyle(
+                          color: AppTheme.primaryColor,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
                   ],
@@ -445,14 +422,14 @@ class _ExchangesScreenState extends State<ExchangesScreen>
   }
 
   Widget _buildEmptyState(String message, IconData icon) {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, size: 80, color: AppTheme.textSecondaryColor),
-          const SizedBox(height: 16),
-          Text(message, style: Theme.of(context).textTheme.bodyLarge),
-        ],
+    return SceneEmpty(
+      Scene.peers,
+      message,
+      'Choose a skill to meet someone who can teach it.',
+      action: 'Discover Peers',
+      tap: () => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const FindMatchesScreen()),
       ),
     );
   }
@@ -505,4 +482,101 @@ class ExchangeInfo extends StatelessWidget {
       ],
     ),
   );
+}
+
+class ExchangeHeader extends StatelessWidget {
+  const ExchangeHeader(
+    this.exchange, {
+    super.key,
+    required this.viewer,
+    required this.isActive,
+    required this.isCompleted,
+  });
+  final SkillExchangeModel exchange;
+  final String? viewer;
+  final bool isActive, isCompleted;
+  @override
+  Widget build(BuildContext context) {
+    final learning = viewer == exchange.requesterId;
+    final name = learning ? exchange.teacherName : exchange.requesterName;
+    final photo = learning
+        ? exchange.teacherImageUrl
+        : exchange.requesterImageUrl;
+    final shade = isCompleted
+        ? mint
+        : isActive
+        ? lilac
+        : sun;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: shade,
+            borderRadius: BorderRadius.circular(19),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                isCompleted
+                    ? 'COMPLETED'
+                    : isActive
+                    ? 'ACTIVE SESSION'
+                    : 'REQUEST',
+                style: const TextStyle(
+                  color: midnight,
+                  fontSize: 11,
+                  letterSpacing: 1.6,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                exchange.skillRequested,
+                style: const TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w900,
+                  color: midnight,
+                ),
+              ),
+              Text(
+                'In return · ${exchange.skillOffered.isEmpty ? "Free exchange" : exchange.skillOffered}',
+                style: const TextStyle(color: midnight),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            CircleAvatar(
+              backgroundColor: shade,
+              foregroundColor: midnight,
+              backgroundImage: photo != null ? NetworkImage(photo) : null,
+              child: photo == null
+                  ? Text(name.isEmpty ? '?' : name.characters.first)
+                  : null,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(name, style: Theme.of(context).textTheme.titleMedium),
+            ),
+            IconButton(
+              tooltip: 'Exchange details',
+              icon: const Icon(Icons.open_in_new),
+              onPressed: () => showModalBottomSheet<void>(
+                context: context,
+                showDragHandle: true,
+                builder: (_) => SafeArea(
+                  child: SingleChildScrollView(child: ExchangeInfo(exchange)),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
 }

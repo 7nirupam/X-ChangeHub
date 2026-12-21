@@ -1,3 +1,4 @@
+import '../../core/design_system/scenes.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../models/user_model.dart';
@@ -26,6 +27,7 @@ class FindMatchesScreen extends StatefulWidget {
 class _FindMatchesScreenState extends State<FindMatchesScreen> {
   late String? _selectedSkill = widget.initialSkill;
   List<UserModel> _matches = [];
+  bool searched = false;
   bool _isLoading = false;
 
   Future<void> _searchMatches() async {
@@ -41,6 +43,7 @@ class _FindMatchesScreenState extends State<FindMatchesScreen> {
               UserService().searchUsersBySkill(_selectedSkill!));
       if (!mounted) return;
       setState(() {
+        searched = true;
         _matches = users;
         _isLoading = false;
       });
@@ -150,6 +153,7 @@ class _FindMatchesScreenState extends State<FindMatchesScreen> {
             ),
             const SizedBox(height: 16),
             DropdownButtonFormField<String>(
+              isExpanded: true,
               initialValue: _selectedSkill,
               decoration: const InputDecoration(
                 labelText: 'Select a skill',
@@ -158,15 +162,21 @@ class _FindMatchesScreenState extends State<FindMatchesScreen> {
               items: AppConfig.popularSkills.map((skill) {
                 return DropdownMenuItem(value: skill, child: Text(skill));
               }).toList(),
-              onChanged: (value) {
-                setState(() {
-                  _selectedSkill = value;
-                });
-              },
+              onChanged: _isLoading
+                  ? null
+                  : (value) {
+                      setState(() {
+                        searched = false;
+                        _matches = [];
+                        _selectedSkill = value;
+                      });
+                    },
             ),
             const SizedBox(height: 20),
             ElevatedButton(
-              onPressed: _isLoading ? null : _searchMatches,
+              onPressed: _isLoading || _selectedSkill == null
+                  ? null
+                  : _searchMatches,
               child: _isLoading
                   ? const SizedBox(
                       height: 20,
@@ -178,13 +188,13 @@ class _FindMatchesScreenState extends State<FindMatchesScreen> {
             const SizedBox(height: 24),
             Expanded(
               child: _matches.isEmpty
-                  ? Center(
-                      child: Text(
-                        _selectedSkill == null
-                            ? 'Select a skill to find matches'
-                            : 'No matches found. Try another skill!',
-                        style: Theme.of(context).textTheme.bodyLarge,
-                        textAlign: TextAlign.center,
+                  ? SingleChildScrollView(
+                      child: FeaturePanel(
+                        Scene.peers,
+                        searched ? 'No matches yet' : 'Meet a peer',
+                        searched
+                            ? 'Try another skill or post on the Learning Board.'
+                            : 'Choose a skill above to find someone who can teach it.',
                       ),
                     )
                   : ListView.builder(
@@ -192,6 +202,7 @@ class _FindMatchesScreenState extends State<FindMatchesScreen> {
                       itemBuilder: (context, index) {
                         final user = _matches[index];
                         return Card(
+                          color: [mint, sky, lilac, peach][index % 4],
                           margin: const EdgeInsets.only(bottom: 12),
                           child: ListTile(
                             leading: CircleAvatar(
@@ -202,7 +213,7 @@ class _FindMatchesScreenState extends State<FindMatchesScreen> {
                                   ? Text(
                                       user.fullName.isEmpty
                                           ? '?'
-                                          : user.fullName[0],
+                                          : user.fullName.characters.first,
                                     )
                                   : null,
                             ),

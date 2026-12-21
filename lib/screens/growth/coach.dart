@@ -1,3 +1,4 @@
+import 'studio_art.dart';
 import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -172,11 +173,11 @@ class _DailyQuizState extends State<DailyQuiz> {
       body: ListView(
         padding: const EdgeInsets.all(18),
         children: [
-          _hero(
-            'LAST 7 DAYS   /   BEST ${d["best"]}',
+          StudioHero(
+            'DAILY QUIZ   /   BEST ${d["best"]}',
             "${d['points']} points",
             "+ ${d['today']} today · Resets at midnight IST",
-            (d['streak'] as int).clamp(0, 5) - 1,
+            tint: sun,
           ),
           _space,
           Row(
@@ -194,9 +195,10 @@ class _DailyQuizState extends State<DailyQuiz> {
           Text(d['question'], style: _bold),
           _space,
           for (int i = 0; i < 4; i++)
-            OutlinedButton(
-              onPressed: won || busy ? null : () => answer(i),
-              child: Text(d['choices'][i]),
+            AnswerCard(
+              i,
+              d['choices'][i],
+              won || busy ? null : () => answer(i),
             ),
           if (busy) const LinearProgressIndicator(),
           if (error != null) Text(error!),
@@ -230,7 +232,8 @@ class _DailyQuizState extends State<DailyQuiz> {
 
 class CareerCoach extends StatefulWidget {
   final Growth h;
-  const CareerCoach(this.h, {super.key});
+  final bool startChat;
+  const CareerCoach(this.h, {super.key, this.startChat = false});
   @override
   State<CareerCoach> createState() => _CoachState();
 }
@@ -246,7 +249,7 @@ class _CoachState extends State<CareerCoach> {
   void initState() {
     super.initState();
     identity = widget.h.owner;
-    chat = !widget.h.premium;
+    chat = widget.startChat || !widget.h.premium;
     work.addListener(saveDraft);
     run('view');
   }
@@ -394,7 +397,16 @@ class _CoachState extends State<CareerCoach> {
         if (kind == 'grade' || kind == 'lesson') answers.clear();
       });
       if (kind == 'review') await widget.h.load();
-      if (mounted && scroll.hasClients) scroll.jumpTo(0);
+      if (mounted && scroll.hasClients) {
+        if (kind == 'chat') {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted && scroll.hasClients)
+              scroll.jumpTo(scroll.position.maxScrollExtent);
+          });
+        } else {
+          scroll.jumpTo(0);
+        }
+      }
     } catch (e) {
       if (mounted)
         setState(
@@ -609,11 +621,40 @@ class _CoachState extends State<CareerCoach> {
                   'Set your career goal in Learn to start the journey.',
                 )
               else if (chat) ...[
-                if (history.isEmpty)
-                  bubble(
-                    'Ask for a worked example or practise a job interview.',
-                    false,
+                StudioHero(
+                  'MENTOR CHAT',
+                  profile?['goal'] ?? 'Ask your mentor',
+                  'Choose a prompt or write your own.',
+                  tint: mint,
+                ),
+                if (s['ready'] == true)
+                  Wrap(
+                    spacing: 6,
+                    children: [
+                      for (final e in const {
+                        'Show an example':
+                            'Walk me through a practical example.',
+                        'Interview me':
+                            'Ask me one interview question and wait for my answer.',
+                        'Give me a hint':
+                            'Give me a hint for my current challenge without solving it.',
+                      }.entries)
+                        ActionChip(
+                          label: Text(e.key),
+                          onPressed: busy
+                              ? null
+                              : () {
+                                  draft.text = e.value;
+                                  scroll.animateTo(
+                                    scroll.position.maxScrollExtent,
+                                    duration: const Duration(milliseconds: 300),
+                                    curve: Curves.easeOut,
+                                  );
+                                },
+                        ),
+                    ],
                   ),
+                _space,
                 for (final pair in history) ...[
                   bubble(pair['ask'], true),
                   bubble(pair['answer'], false),
@@ -709,15 +750,32 @@ class _CoachState extends State<CareerCoach> {
                 if (saved) const Text('Draft saved on this device'),
                 if (progress.isNotEmpty && progress.last['stage'] == stage)
                   Text(progress.last['review']['feedback']),
-                Text(lesson['title'], style: _bold),
-                _space,
-                SelectableText(lesson['lesson']),
-                _space,
-                const Text('Knowledge check', style: _bold),
-                const Text(
-                  'Score at least 2 out of 3 to unlock the assignment.',
+                Card(
+                  child: ExpansionTile(
+                    key: ValueKey((
+                      lesson['title'],
+                      question,
+                      lesson['passed'],
+                    )),
+                    initiallyExpanded:
+                        lesson['passed'] != true &&
+                        question == 0 &&
+                        answers.isEmpty,
+                    leading: const Icon(Icons.auto_stories_rounded),
+                    title: Text(lesson['title'], style: _bold),
+                    childrenPadding: const EdgeInsets.all(16),
+                    children: [SelectableText(lesson['lesson'])],
+                  ),
                 ),
-                if (lesson['score'] != null)
+                _space,
+                if (lesson['passed'] != true) ...[
+                  const Text('Knowledge check', style: _bold),
+                  const Text(
+                    'Score at least 2 out of 3 to unlock the assignment.',
+                  ),
+                ] else
+                  const Text('Quiz passed · Assignment unlocked', style: _bold),
+                if (lesson['score'] != null && lesson['passed'] != true)
                   Text('Last score · ${lesson["score"]}/3'),
                 if (lesson['passed'] != true)
                   LinearProgressIndicator(value: answers.length / 3),
@@ -730,19 +788,16 @@ class _CoachState extends State<CareerCoach> {
                   ),
                   if (lesson['passed'] != true)
                     for (int j = 0; j < 4; j++)
-                      OutlinedButton.icon(
-                        icon: Icon(
-                          answers[i] == j
-                              ? Icons.radio_button_checked
-                              : Icons.radio_button_unchecked,
-                        ),
-                        onPressed: busy
+                      AnswerCard(
+                        j,
+                        lesson['quiz'][i]['choices'][j],
+                        busy
                             ? null
                             : () {
                                 setState(() => answers[i] = j);
                                 saveDraft();
                               },
-                        label: Text(lesson['quiz'][i]['choices'][j]),
+                        selected: answers[i] == j,
                       ),
                   if (lesson['feedback'] != null)
                     Text(
