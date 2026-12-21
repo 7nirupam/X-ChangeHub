@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
@@ -58,11 +59,19 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
     
     if (!mounted) return;
     
-    // Navigate based on auth state
+    // Navigate based on auth state, email verification, and web direct routes
     if (authProvider.isAuthenticated) {
-      Navigator.pushReplacementNamed(context, '/home');
+      if (authProvider.isEmailVerified) {
+        Navigator.pushReplacementNamed(context, '/home');
+      } else {
+        Navigator.pushReplacementNamed(context, '/verify-email');
+      }
     } else {
-      Navigator.pushReplacementNamed(context, '/login');
+      if (kIsWeb && Uri.base.fragment.contains('register')) {
+        Navigator.pushReplacementNamed(context, '/register');
+      } else {
+        Navigator.pushReplacementNamed(context, '/login');
+      }
     }
   }
 

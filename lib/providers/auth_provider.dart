@@ -16,6 +16,8 @@ class AuthProvider with ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get error => _error;
   bool get isAuthenticated => _currentUser != null;
+  bool get isEmailVerified => _authService.currentUser?.emailVerified ?? false;
+  User? get firebaseUser => _authService.currentUser;
 
   AuthProvider() {
     _init();
@@ -39,6 +41,45 @@ class AuthProvider with ChangeNotifier {
     } catch (e) {
       _error = e.toString();
       notifyListeners();
+    }
+  }
+
+  Future<bool> checkUsernameAvailable(String username) async {
+    try {
+      return await _authService.checkUsernameAvailability(username);
+    } catch (e) {
+      return true; // Let submit-time validation handle if offline
+    }
+  }
+
+  Future<bool> sendEmailVerification() async {
+    try {
+      _isLoading = true;
+      _error = null;
+      notifyListeners();
+
+      await _authService.sendEmailVerification();
+
+      _isLoading = false;
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _error = e.toString().replaceAll('Exception: ', '');
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> checkEmailVerified() async {
+    try {
+      final verified = await _authService.isEmailVerified();
+      notifyListeners();
+      return verified;
+    } catch (e) {
+      _error = e.toString().replaceAll('Exception: ', '');
+      notifyListeners();
+      return false;
     }
   }
 

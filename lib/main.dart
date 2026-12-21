@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:provider/provider.dart';
 import 'config/theme.dart';
 import 'config/emulator_config.dart';
@@ -8,6 +7,7 @@ import 'providers/auth_provider.dart' as app_auth;
 import 'screens/splash_screen.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/auth/register_screen.dart';
+import 'screens/auth/email_verification_screen.dart';
 import 'screens/home/home_screen.dart';
 import 'firebase_options.dart';
 
@@ -45,6 +45,7 @@ class MyApp extends StatelessWidget {
         routes: {
           '/login': (context) => const LoginScreen(),
           '/register': (context) => const RegisterScreen(),
+          '/verify-email': (context) => const EmailVerificationScreen(),
           '/home': (context) => const HomeScreen(),
         },
       ),

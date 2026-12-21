@@ -45,5 +45,9 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>XchangeHub requires camera access for real-time video learning sessions.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>XchangeHub requires microphone access for real-time video learning sessions.</string>
 </dict>
 </plist>

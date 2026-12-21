@@ -33,8 +33,9 @@ class BatchService {
       final tutor = await _userService.getUserById(uid);
       if (tutor == null) throw Exception('User not found');
 
-      // Use default Google Meet link if not provided
-      final defaultMeetLink = meetingLink ?? 'https://meet.google.com/mqd-mrrv-afq';
+      // Use configured meeting link or environment fallback
+      const envMeetLink = String.fromEnvironment('DEFAULT_MEET_FALLBACK_URL', defaultValue: '');
+      final defaultMeetLink = meetingLink ?? (envMeetLink.isNotEmpty ? envMeetLink : 'https://meet.google.com/new');
 
       final batch = BatchModel(
         id: _uuid.v4(),

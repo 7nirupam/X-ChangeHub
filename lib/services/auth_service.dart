@@ -32,6 +32,47 @@ class AuthService {
     return claims['admin'] == true;
   }
 
+  /// Checks if a username is available (case-insensitive check)
+  Future<bool> checkUsernameAvailability(String username) async {
+    try {
+      final trimmed = username.trim();
+      if (trimmed.isEmpty) return false;
+      final query = await _firestore
+          .collection('users')
+          .where('username', isEqualTo: trimmed)
+          .limit(1)
+          .get();
+      return query.docs.isEmpty;
+    } catch (e) {
+      // In case of permission or connection issue, throw to let caller know
+      rethrow;
+    }
+  }
+
+  /// Sends email verification to the currently logged in user
+  Future<void> sendEmailVerification() async {
+    final user = _auth.currentUser;
+    if (user != null && !user.emailVerified) {
+      await user.sendEmailVerification();
+    }
+  }
+
+  /// Checks if current user's email is verified after reloading user state
+  Future<bool> isEmailVerified() async {
+    final user = _auth.currentUser;
+    if (user == null) return false;
+    await user.reload();
+    return _auth.currentUser?.emailVerified ?? false;
+  }
+
+  /// Reloads the current user session
+  Future<void> reloadUser() async {
+    final user = _auth.currentUser;
+    if (user != null) {
+      await user.reload();
+    }
+  }
+
   // Sign up with email and password
   Future<UserModel?> signUpWithEmail({
     required String email,
@@ -39,45 +80,60 @@ class AuthService {
     required String fullName,
     required String username,
   }) async {
+    UserCredential? userCredential;
     try {
-      // Check if username is already taken
-      final usernameQuery = await _firestore
-          .collection('users')
-          .where('username', isEqualTo: username)
-          .limit(1)
-          .get();
+      final cleanUsername = username.trim();
+      final cleanEmail = email.trim();
+      final cleanFullName = fullName.trim();
 
-      if (usernameQuery.docs.isNotEmpty) {
-        throw Exception('Username already taken');
+      // Check if username is already taken
+      final isAvailable = await checkUsernameAvailability(cleanUsername);
+      if (!isAvailable) {
+        throw Exception('Username is already taken');
       }
 
       // Create user with email and password
-      final userCredential = await _auth.createUserWithEmailAndPassword(
-        email: email,
+      userCredential = await _auth.createUserWithEmailAndPassword(
+        email: cleanEmail,
         password: password,
       );
+
+      // Immediately send email verification
+      try {
+        await userCredential.user!.sendEmailVerification();
+      } catch (verificationError) {
+        // If email verification delivery fails, continue with profile creation
+        // but log/warn so user can click resend on the verification screen
+      }
 
       // Create user profile
       final userModel = UserModel(
         uid: userCredential.user!.uid,
-        email: email,
-        fullName: fullName,
-        username: username,
+        email: cleanEmail,
+        fullName: cleanFullName,
+        username: cleanUsername,
         createdAt: DateTime.now(),
         lastActive: DateTime.now(),
       );
 
       // Save to Firestore
-      await _firestore
-          .collection('users')
-          .doc(userCredential.user!.uid)
-          .set(userModel.toMap());
+      try {
+        await _firestore
+            .collection('users')
+            .doc(userCredential.user!.uid)
+            .set(userModel.toMap());
+      } catch (firestoreError) {
+        // Safe rollback: if Firestore profile creation fails, remove the auth user
+        // to avoid orphaned auth credentials without a profile
+        await userCredential.user?.delete();
+        throw Exception('Failed to create user profile ($firestoreError). Please try again.');
+      }
 
       return userModel;
     } on FirebaseAuthException catch (e) {
       throw Exception(_handleAuthError(e.code));
     } catch (e) {
-      throw Exception(e.toString());
+      throw Exception(e.toString().replaceAll('Exception: ', ''));
     }
   }
 
@@ -158,19 +214,28 @@ class AuthService {
   String _handleAuthError(String code) {
     switch (code) {
       case 'email-already-in-use':
-        return 'This email is already registered';
+        return 'This email is already registered. Please sign in instead.';
       case 'invalid-email':
-        return 'Invalid email address';
+        return 'Invalid email address format.';
       case 'operation-not-allowed':
-        return 'Operation not allowed';
+        return 'Email/password accounts are not enabled.';
       case 'weak-password':
-        return 'Password is too weak';
+        return 'The password provided is too weak.';
       case 'user-disabled':
-        return 'This account has been disabled';
+        return 'This account has been disabled. Please contact support.';
       case 'user-not-found':
-        return 'No account found with this email';
+        return 'No account found with this email.';
       case 'wrong-password':
-        return 'Incorrect password';
+      case 'invalid-credential':
+        return 'Incorrect email or password. Please check your credentials.';
+      case 'too-many-requests':
+        return 'Too many failed attempts. Please try again later.';
+      case 'network-request-failed':
+        return 'Network connection failed. Please check your internet connection.';
+      case 'requires-recent-login':
+        return 'This operation requires recent authentication. Please log in again.';
+      case 'channel-error':
+        return 'Please fill in all required fields.';
       default:
         return 'Authentication error: $code';
     }

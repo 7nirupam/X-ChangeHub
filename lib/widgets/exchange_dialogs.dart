@@ -342,12 +342,21 @@ class _ScheduleExchangeDialogState extends State<ScheduleExchangeDialog> {
   DateTime? _selectedDate;
   TimeOfDay? _selectedTime;
   int _duration = 60; // minutes
+  String _selectedSessionType = 'xchangehub'; // 'xchangehub', 'zoho_meet', or 'google_meet'
   
-  // Default Google Meet link for all exchanges
-  static const String _defaultMeetLink = 'https://meet.google.com/mqd-mrrv-afq';
-  final TextEditingController _meetLinkController = TextEditingController(
-    text: _defaultMeetLink,
-  );
+  // Optional default Google Meet link configured via environment
+  static const String _defaultMeetLink =
+      String.fromEnvironment('DEFAULT_MEET_FALLBACK_URL', defaultValue: '');
+  late final TextEditingController _meetLinkController;
+
+  @override
+  void initState() {
+    super.initState();
+    final initialLink = widget.exchange.meetingLink?.isNotEmpty == true
+        ? widget.exchange.meetingLink!
+        : _defaultMeetLink;
+    _meetLinkController = TextEditingController(text: initialLink);
+  }
   
   @override
   void dispose() {
@@ -553,64 +562,217 @@ class _ScheduleExchangeDialogState extends State<ScheduleExchangeDialog> {
                   ),
                   const SizedBox(height: 16),
 
-                  // Google Meet Link Input
+                  // Session Method Selector
                   Text(
-                    'Google Meet Link',
+                    'Session Method',
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 8),
-                  TextField(
-                    controller: _meetLinkController,
-                    readOnly: true,
-                    decoration: InputDecoration(
-                      hintText: 'Google Meet link',
-                      prefixIcon: const Icon(Icons.video_call, color: Color(0xFF4285F4)),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderSide: BorderSide(color: Colors.grey.shade300),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderSide: const BorderSide(color: Color(0xFF4285F4), width: 2),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      filled: true,
-                      fillColor: Colors.grey.shade50,
-                    ),
-                    keyboardType: TextInputType.url,
-                  ),
-                  const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF4285F4).withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: const Color(0xFF4285F4).withOpacity(0.3),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.info_outline,
-                          color: Color(0xFF4285F4),
-                          size: 16,
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      ChoiceChip(
+                        avatar: Icon(
+                          Icons.video_call,
+                          size: 18,
+                          color: _selectedSessionType == 'xchangehub'
+                              ? Colors.white
+                              : AppTheme.primaryColor,
                         ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'All skill exchanges use this shared Google Meet room. Join at your scheduled time!',
-                            style: TextStyle(
-                              color: Colors.grey.shade700,
-                              fontSize: 12,
+                        label: const Text('XchangeHub Room'),
+                        selected: _selectedSessionType == 'xchangehub',
+                        selectedColor: AppTheme.primaryColor,
+                        labelStyle: TextStyle(
+                          color: _selectedSessionType == 'xchangehub'
+                              ? Colors.white
+                              : Colors.black87,
+                          fontWeight: FontWeight.bold,
+                        ),
+                        onSelected: (selected) {
+                          if (selected) {
+                            setState(() {
+                              _selectedSessionType = 'xchangehub';
+                            });
+                          }
+                        },
+                      ),
+                      ChoiceChip(
+                        avatar: Icon(
+                          Icons.groups_rounded,
+                          size: 18,
+                          color: _selectedSessionType == 'zoho_meet'
+                              ? Colors.white
+                              : const Color(0xFF0C7C59),
+                        ),
+                        label: const Text('Zoho Meeting'),
+                        selected: _selectedSessionType == 'zoho_meet',
+                        selectedColor: const Color(0xFF0C7C59),
+                        labelStyle: TextStyle(
+                          color: _selectedSessionType == 'zoho_meet'
+                              ? Colors.white
+                              : Colors.black87,
+                          fontWeight: FontWeight.bold,
+                        ),
+                        onSelected: (selected) {
+                          if (selected) {
+                            setState(() {
+                              _selectedSessionType = 'zoho_meet';
+                            });
+                          }
+                        },
+                      ),
+                      ChoiceChip(
+                        avatar: Icon(
+                          Icons.open_in_new,
+                          size: 18,
+                          color: _selectedSessionType == 'google_meet'
+                              ? Colors.white
+                              : const Color(0xFF4285F4),
+                        ),
+                        label: const Text('Google Meet'),
+                        selected: _selectedSessionType == 'google_meet',
+                        selectedColor: const Color(0xFF4285F4),
+                        labelStyle: TextStyle(
+                          color: _selectedSessionType == 'google_meet'
+                              ? Colors.white
+                              : Colors.black87,
+                          fontWeight: FontWeight.bold,
+                        ),
+                        onSelected: (selected) {
+                          if (selected) {
+                            setState(() {
+                              _selectedSessionType = 'google_meet';
+                            });
+                          }
+                        },
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Conditional UI based on session method
+                  if (_selectedSessionType == 'xchangehub') ...[
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: AppTheme.primaryColor.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: AppTheme.primaryColor.withOpacity(0.3),
+                        ),
+                      ),
+                      child: const Row(
+                        children: [
+                          Icon(
+                            Icons.videocam,
+                            color: AppTheme.primaryColor,
+                            size: 20,
+                          ),
+                          SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'This session will use XchangeHub\'s built-in real-time WebRTC video room. Zero setup required!',
+                              style: TextStyle(
+                                color: AppTheme.primaryColor,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
+                  ] else if (_selectedSessionType == 'zoho_meet') ...[
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF0C7C59).withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: const Color(0xFF0C7C59).withValues(alpha: 0.3),
+                        ),
+                      ),
+                      child: const Row(
+                        children: [
+                          Icon(
+                            Icons.verified_user_outlined,
+                            color: Color(0xFF0C7C59),
+                            size: 20,
+                          ),
+                          SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'A secure Zoho Meeting will be created automatically when you schedule. Host and participant links stay role-isolated.',
+                              style: TextStyle(
+                                color: Color(0xFF0C7C59),
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ] else ...[
+                    Text(
+                      'Google Meet Link',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _meetLinkController,
+                      readOnly: false,
+                      decoration: InputDecoration(
+                        hintText: 'Enter or paste Google Meet link',
+                        prefixIcon: const Icon(Icons.video_call, color: Color(0xFF4285F4)),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderSide: BorderSide(color: Colors.grey.shade300),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderSide: const BorderSide(color: Color(0xFF4285F4), width: 2),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        filled: true,
+                        fillColor: Colors.grey.shade50,
+                      ),
+                      keyboardType: TextInputType.url,
+                    ),
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF4285F4).withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: const Color(0xFF4285F4).withOpacity(0.3),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.info_outline,
+                            color: Color(0xFF4285F4),
+                            size: 16,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'All skill exchanges use this shared Google Meet room. Join at your scheduled time!',
+                              style: TextStyle(
+                                color: Colors.grey.shade700,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -639,7 +801,8 @@ class _ScheduleExchangeDialogState extends State<ScheduleExchangeDialog> {
                               Navigator.pop(context, {
                                 'scheduledTime': _scheduledDateTime,
                                 'duration': _duration,
-                                'meetingLink': meetLink.isNotEmpty ? meetLink : null,
+                                'sessionType': _selectedSessionType,
+                                'meetingLink': _selectedSessionType == 'google_meet' ? (meetLink.isNotEmpty ? meetLink : null) : null,
                               });
                             },
                       child: const Text('Schedule Exchange'),

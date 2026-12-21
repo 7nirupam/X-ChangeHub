@@ -175,6 +175,7 @@ class LearningRequestService {
         'status': ExchangeStatus.accepted.name, // Immediately accepted!
         'scheduledTime': scheduledDateTime.toIso8601String(),
         'duration': request.sessionDuration ?? 60,
+        'sessionType': 'xchangehub',
         'meetingLink': null,
         'createdAt': DateTime.now().toIso8601String(),
       });

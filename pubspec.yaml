@@ -52,6 +52,7 @@ dependencies:
   cloud_functions: ^5.6.2  # For Google Meet integration
   
   # Video Conferencing:
+  flutter_webrtc: ^0.12.0
   # jitsi_meet_flutter_sdk: ^10.0.0
   
   # Ratings & Reviews

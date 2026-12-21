@@ -133,6 +133,7 @@ class SkillExchangeService {
     required String exchangeId,
     required DateTime scheduledTime,
     required int duration,
+    String? sessionType = 'xchangehub',
     String? meetingLink,
   }) async {
     try {
@@ -147,6 +148,7 @@ class SkillExchangeService {
         'status': ExchangeStatus.accepted.name,
         'scheduledTime': scheduledTime.toIso8601String(),
         'duration': duration,
+        'sessionType': sessionType ?? 'xchangehub',
         'meetingLink': meetingLink,
       });
 

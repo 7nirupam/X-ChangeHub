@@ -103,6 +103,14 @@ service cloud.firestore {
         resource.data.requesterId == request.auth.uid || 
         resource.data.teacherId == request.auth.uid
       );
+
+      // WebRTC signaling subcollections (only requester or teacher can read/write)
+      match /webrtc_signaling/{document=**} {
+        allow read, write: if isAuthenticated() && (
+          get(/databases/$(database)/documents/skill_exchanges/$(exchangeId)).data.requesterId == request.auth.uid ||
+          get(/databases/$(database)/documents/skill_exchanges/$(exchangeId)).data.teacherId == request.auth.uid
+        );
+      }
     }
     
     // Helper function to check if update is only adding current user to applicants

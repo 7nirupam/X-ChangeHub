@@ -436,4 +436,11 @@ exports.recalculateMentorMetrics = functions.https.onCall(
         }
     });
 
+// Zoho Meeting v2 callable exports (modularized in ./zoho_meeting.js)
+const zohoMeeting = require("./zoho_meeting");
+exports.createZohoMeeting = zohoMeeting.createZohoMeeting;
+exports.getZohoMeetingAccess = zohoMeeting.getZohoMeetingAccess;
+exports.deleteZohoMeeting = zohoMeeting.deleteZohoMeeting;
+
+
 

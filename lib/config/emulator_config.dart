@@ -8,9 +8,9 @@ void connectToEmulatorsIfEnabled() {
   const useEmulator = bool.fromEnvironment('USE_EMULATOR', defaultValue: false);
   if (!useEmulator) return;
 
-  final host = (!kIsWeb && defaultTargetPlatform == TargetPlatform.android)
-      ? '10.0.2.2'
-      : 'localhost';
+  final host = kIsWeb
+      ? (Uri.base.host.isNotEmpty ? Uri.base.host : 'localhost')
+      : (defaultTargetPlatform == TargetPlatform.android ? '10.0.2.2' : 'localhost');
 
   debugPrint('⚡ CONNECTING TO FIREBASE EMULATOR SUITE AT $host');
 
