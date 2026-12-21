@@ -5,7 +5,7 @@ const server=require('./server')
 server.listen(0,'127.0.0.1',async()=>{
  let browser
  try{
- browser=await chromium.launch({channel:'chrome',args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']})
+ browser=await chromium.launch({...(process.env.CHROME_BIN ? {executablePath:process.env.CHROME_BIN} : {channel:'chrome'}),args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']})
  const page=await browser.newPage()
  page.setDefaultTimeout(5000)
  page.on('pageerror',e=>console.error(e.message))

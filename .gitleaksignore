@@ -1,0 +1,9 @@
+# Firebase client identifiers and local preference name only. CI pins each line by hash.
+android/app/google-services.json:gcp-api-key:24
+android/app/google-services.json:gcp-api-key:60
+lib/firebase_options.dart:gcp-api-key:44
+lib/firebase_options.dart:gcp-api-key:55
+lib/firebase_options.dart:gcp-api-key:64
+lib/firebase_options.dart:gcp-api-key:74
+lib/firebase_options.dart:gcp-api-key:84
+lib/services/diagnostics.dart:generic-api-key:9

@@ -32,7 +32,11 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - run: deno check --node-modules-dir=none functions/*/index.ts
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Type-check Supabase Edge Functions
+        run: deno check --node-modules-dir=none functions/*/index.ts
         working-directory: supabase
       - run: deno test --node-modules-dir=none --allow-env tests
         working-directory: supabase
@@ -50,14 +54,14 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 21
+          java-version: 25
       - run: npm ci --ignore-scripts && npm audit --audit-level=high
         working-directory: tools/rules
-      - run: npx --yes firebase-tools@16.0.0 emulators:exec --project demo-xchangehub --only firestore --config tools/rules/emulator.json 'node tools/rules/check.mjs'
+      - run: npx --yes firebase-tools@16.0.0 emulators:exec --project demo-xchangehub --only firestore --config firebase.emulator.json 'node tools/rules/completion.mjs && node tools/rules/registration.mjs firestore.rules tools/rules/candidate.rules && node tools/rules/check.mjs'
   secrets:
     runs-on: ubuntu-latest
     timeout-minutes: 6
@@ -70,4 +74,5 @@ jobs:
           go-version: stable
           cache: false
       - run: go install github.com/zricethezav/gitleaks/v8@v8.24.2
+      - run: python3 scripts/check-client-config.py
       - run: gitleaks dir . --redact --no-banner

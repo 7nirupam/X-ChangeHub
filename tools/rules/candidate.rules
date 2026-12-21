@@ -1,0 +1,111 @@
+// Emulator only. The registry and source-linked rewards use a different
+// client protocol from Build 19. Never deploy as the production ruleset.
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  function signed() { return request.auth != null; }
+  function me() { return request.auth.uid; }
+  function changed(fields) {
+   return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+  }
+  function transition(path, from, to) {
+   return get(path).data.status == from && getAfter(path).data.status == to;
+  }
+  match /pushDevices/{device} {
+   allow create: if signed() && request.resource.data.uid == me()
+    && request.resource.data.updated == request.time && request.resource.data.token is string;
+  }
+  match /usernames/{handle} {
+   allow get: if signed();
+   allow create: if signed() && request.resource.data.uid == me()
+    && getAfter(/databases/$(database)/documents/users/$(me())).data.username.lower() == handle;
+  }
+  function rated(xp, rating) {
+   let old = resource.data;
+   let next = request.resource.data;
+   return rating >= 1 && rating <= 5 && next.totalRatings == old.totalRatings + 1
+    && next.averageRating == (old.averageRating * old.totalRatings + rating) / float(next.totalRatings)
+    && next.xpPoints == old.xpPoints + xp && next.level > 0
+    && (next.level-1)*(next.level-1)*100 <= next.xpPoints && next.level*next.level*100 > next.xpPoints;
+  }
+  function exchangeReward(uid, id) {
+   let path = /databases/$(database)/documents/skill_exchanges/$(id);
+   let e = getAfter(path).data;
+   return transition(path,'accepted','completed') && e.requesterId == me()
+    && request.resource.data.completedExchanges == resource.data.completedExchanges + 1
+    && ((uid == me() && changed(['rewardType','rewardSource','completedExchanges']))
+     || (uid == e.teacherId && rated(50,e.requesterRating)
+      && changed(['rewardType','rewardSource','completedExchanges','totalRatings','averageRating','level','xpPoints'])));
+  }
+  function projectReward(uid, id) {
+   let path = /databases/$(database)/documents/freelance_projects/$(id);
+   let p = getAfter(path).data;
+   return transition(path,'underReview','completed') && p.clientId == me()
+    && p.assignedToId == uid && p.difficulty == 'beginner' && rated(100,p.rating)
+    && request.resource.data.completedProjects == resource.data.completedProjects + 1
+    && changed(['rewardType','rewardSource','completedProjects','totalRatings','averageRating','level','xpPoints']);
+  }
+  match /users/{uid} {
+   allow read: if signed();
+   allow create: if signed() && uid == me() && request.resource.data.uid == uid
+    && !('email' in request.resource.data) && request.resource.data.xpPoints == 0
+    && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username.lower())).data.uid == uid;
+   allow update: if signed() && ((uid == me() && changed(['fullName']))
+    || (request.resource.data.rewardType == 'skill_exchanges' && exchangeReward(uid,request.resource.data.rewardSource))
+    || (request.resource.data.rewardType == 'freelance_projects' && projectReward(uid,request.resource.data.rewardSource)));
+  }
+  match /notifications/{id} {
+   function validNotice(data) {
+    let path = /databases/$(database)/documents/skill_exchanges/$(data.data.exchangeId);
+    return !exists(path) && getAfter(path).data.teacherId == data.userId
+     && getAfter(path).data.requesterId == me() && id == 'request_' + data.data.exchangeId;
+   }
+   allow create: if signed() && validNotice(request.resource.data);
+   allow update: if signed() && resource.data.userId == me() && changed(['isRead']);
+  }
+  match /skill_exchanges/{id} {
+   allow get: if signed() && (resource == null || me() in [resource.data.teacherId,resource.data.requesterId]);
+   allow create: if signed() && request.resource.data.id == id && (
+    (request.resource.data.requesterId == me() && request.resource.data.status == 'pending') ||
+    (request.resource.data.teacherId == me() && request.resource.data.status == 'accepted'
+     && getAfter(/databases/$(database)/documents/learning_requests/$(request.resource.data.learningRequestId)).data.exchangeId == id));
+   allow update: if signed() && (
+    (me() == resource.data.teacherId && resource.data.status == 'pending' && request.resource.data.status == 'accepted' && changed(['status'])) ||
+    (me() == resource.data.requesterId && resource.data.status == 'accepted' && request.resource.data.status == 'completed'
+     && changed(['status','requesterReview','requesterRating'])));
+  }
+  match /learning_requests/{id} {
+   allow create: if signed() && request.resource.data.learnerId == me() && request.resource.data.status == 'open';
+   allow update: if signed() && resource.data.status == 'open' && request.resource.data.status == 'accepted'
+    && request.resource.data.acceptedByTutorId == me()
+    && getAfter(/databases/$(database)/documents/skill_exchanges/$(request.resource.data.exchangeId)).data.learningRequestId == id;
+  }
+  match /batches/{id} {
+   allow create: if signed() && request.resource.data.tutorId == me();
+   allow update: if signed() && changed(['currentEnrollments','enrolledStudentIds'])
+    && request.resource.data.currentEnrollments == request.resource.data.enrolledStudentIds.size()
+    && request.resource.data.currentEnrollments <= resource.data.maxStudents
+    && (request.resource.data.enrolledStudentIds == resource.data.enrolledStudentIds.removeAll([me()])
+     || (!(me() in resource.data.enrolledStudentIds) && request.resource.data.enrolledStudentIds == resource.data.enrolledStudentIds.concat([me()])));
+  }
+  match /freelance_projects/{id} {
+   allow create: if signed() && request.resource.data.clientId == me() && request.resource.data.status == 'open';
+   allow update: if signed() && (
+    (resource.data.status == 'open' && changed(['applicantIds']) && !(me() in resource.data.applicantIds)
+     && request.resource.data.applicantIds == resource.data.applicantIds.concat([me()])) ||
+    (resource.data.clientId == me() && resource.data.status == 'open' && request.resource.data.status == 'inProgress'
+     && request.resource.data.assignedToId in resource.data.applicantIds && changed(['assignedToId','status'])) ||
+    (resource.data.assignedToId == me() && resource.data.status == 'inProgress' && request.resource.data.status == 'underReview'
+     && changed(['status','deliverableUrl'])) ||
+    (resource.data.clientId == me() && resource.data.status == 'underReview' && request.resource.data.status == 'completed' && changed(['status','rating'])));
+  }
+  match /portfolio/{id} {
+   allow create: if signed() && (request.resource.data.userId == me() ||
+    projectReceipt(request.resource.data.metadata.projectId,request.resource.data.userId));
+   function projectReceipt(project,uid) {
+    let path = /databases/$(database)/documents/freelance_projects/$(project);
+    return transition(path,'underReview','completed') && get(path).data.clientId == me() && get(path).data.assignedToId == uid;
+   }
+  }
+ }
+}

@@ -21,7 +21,7 @@ const limits=new Map()
 function limit(key,max,ms=60000){
  const now=Date.now()
  let bucket=limits.get(key)
- if(!bucket||bucket.end<=now)limits.set(key,bucket={end:now,count:0})
+ if(!bucket||bucket.end<=now)limits.set(key,bucket={end:now+ms,count:0})
  check(++bucket.count<=max,429)
 }
 module.exports={db,run,one,all,atomic,check,env,mock,limit}

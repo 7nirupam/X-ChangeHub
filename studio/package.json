@@ -5,11 +5,12 @@
     "start": "node --env-file-if-exists=.env server.js",
     "test": "node --test test.js",
     "smoke": "node smoke.js",
-    "seed:demo": "NODE_ENV=development DEMO=1 node seed.js"
+    "seed:demo": "NODE_ENV=development DEMO=1 node seed.js",
+    "lint": "for file in *.js public/*.js; do node --check \"$file\" || exit 1; done"
   },
   "dependencies": {
-    "agora-token": "^2.0.3",
     "agora-rtc-sdk-ng": "^4.23.0",
+    "agora-token": "^2.0.3",
     "firebase-admin": "14.7.0",
     "nodemailer": "10.6.7"
   },

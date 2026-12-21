@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 if(process.env.FIRESTORE_EMULATOR_HOST!=='127.0.0.1:18808')throw Error('Local emulator required');
 setLogLevel('silent');
-const env=await initializeTestEnvironment({projectId:'demo-xchangehub',firestore:{host:'127.0.0.1',port:18808,rules:await readFile(new URL('../../firestore.rules',import.meta.url),'utf8')}});
+const env=await initializeTestEnvironment({projectId:'demo-xchangehub',firestore:{host:'127.0.0.1',port:18808,rules:await readFile(new URL('./candidate.rules',import.meta.url),'utf8')}});
 try{
  await env.clearFirestore();
  const db=uid=>env.authenticatedContext(uid,{email:uid+'@example.invalid'}).firestore();
@@ -20,7 +20,7 @@ try{
  await assertFails(setDoc(ref(a,'pushDevices/'+'b'.repeat(64)),{...registration,uid:'b'}));
  for(const [uid,client] of [['a',a],['b',b],['c',c]]){
   const batch=writeBatch(client);
-  batch.set(ref(client,'users/'+uid),{uid,username:uid,email:uid+'@example.invalid',xpPoints:0,level:1,totalRatings:0,averageRating:0,completedExchanges:0,completedProjects:0});
+  batch.set(ref(client,'users/'+uid),{uid,username:uid,xpPoints:0,level:1,totalRatings:0,averageRating:0,completedExchanges:0,completedProjects:0});
   batch.set(ref(client,'usernames/'+uid),{uid});
   await assertSucceeds(batch.commit());
  }

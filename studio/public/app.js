@@ -11,7 +11,7 @@ async function api(name,body={}){
 function script(src){return new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=()=>reject(Error('SDK unavailable'));document.head.append(s)})}
 async function attempt(fn){notice.textContent='';try{await fn()}catch(e){notice.textContent=e.message}}
 async function join(kind,id){room=new VideoRoom();try{await room.join(kind,id)}catch(e){await room.leave();throw e}}
-async function home(){await room?.leave();main.innerHTML='<a href="/">Return to exchange</a>'}
+
 document.querySelector('#home').onclick=()=>attempt(home)
 window.addEventListener('pagehide',()=>room?.leave())
 attempt(()=>params.get('kind')?join(params.get('kind'),params.get('id')):home())
@@ -21,11 +21,19 @@ function section(html){const el=document.createElement('section');el.innerHTML=h
 async function home(){
  await room?.leave()
  main.innerHTML=''
- if(!auth){section('<h1>Learn together</h1><a href="/">Sign in with X-ChangeHub</a>');return}
+ if(!auth){
+ const {demo}=await (await fetch('/studio/mode')).json()
+ if(demo){
+  const entry=section('<h1>Local demo</h1>')
+  action(entry,'Demo login · learner',()=>{auth='learner';return home()})
+  return
+ }
+ section('<h1>Learn together</h1><a href="/">Sign in with X-ChangeHub</a>');return}
  const a=await api('account')
  const free=section('<small>FREE · ₹0</small><h1>Trade skills with peers</h1><a href="/#/matches">Find matches</a>')
  if(a.mock)action(free,'Practice exchange',()=>join('exchange','practice'))
  const premium=section('<small>PREMIUM</small><h2>Plan your next career move</h2><p>Personal learning paths, weekly check-ins and priority support. Events and mentoring sold separately.</p>')
+ if(a.premium)action(premium,'Learning path',learning)
  if(a.premium)premium.append('Active through '+new Date(a.expires).toLocaleDateString())
  else for(const p of a.plans.filter(p=>p.days))action(premium,esc(p.title)+' ₹'+p.amount/100+' / '+p.days+' days · prepaid',()=>pay(p.id))
 }

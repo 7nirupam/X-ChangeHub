@@ -5,6 +5,14 @@ const {mock,env,run,one,check}=require('./db')
 const token=require('./video')
 if(!mock)require('firebase-admin/app').initializeApp()
 const routes={video:({uid,body})=>token(uid,body,routes.paidRoom)}
+// Keep the local SQLite demo isolated from hosted payments and user data.
+if(mock){
+ const {routes:payments}=require('./payments')
+ const {catalog,paidRoom}=require('./catalog')
+ Object.assign(routes,payments,require('./admin'),{
+  catalog,paidRoom,path:require('./llm').path,network:require('./study').network
+ })
+}
 async function api(req,name){
  const chunks=[]
  let length=0
@@ -33,6 +41,10 @@ async function serve(req,res){
  res.setHeader('X-Content-Type-Options','nosniff')
  try{
  const url=new URL(req.url,'http://localhost').pathname
+ if(url==='/studio/mode'){
+ res.setHeader('Content-Type','application/json')
+ return res.end(JSON.stringify({demo:mock}))
+ }
  if(url==='/health'||url.startsWith('/api/')){
  res.setHeader('Content-Type','application/json')
  if(url==='/health')return res.end('{"ok":true}')

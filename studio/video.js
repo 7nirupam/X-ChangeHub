@@ -19,7 +19,8 @@ async function token(uid,{kind,id},paidRoom){
  const now=Math.floor(Date.now()/1000)
  const room=kind+':'+id+(kind==='batch'?':'+Math.floor(now/86400):'')
  run('INSERT OR IGNORE INTO rooms VALUES(?,?)',room,now)
- const remaining=paid?300:one('SELECT start FROM rooms WHERE id=?',room).start+60*Number(env.FREE_MINUTES||60)-now
+ const premium=mock && require('./payments').can(uid,'premium')
+ const remaining=paid||premium?300:one('SELECT start FROM rooms WHERE id=?',room).start+60*Number(env.FREE_MINUTES||60)-now
  check(remaining>0,410)
  if(!live)check(one('SELECT count(*) n FROM visits WHERE id=? AND seen>? AND uid<>?',room,now-65,uid).n<Number(env.ROOM_CAP||6),409)
  const channel=createHash('sha256').update(room).digest('hex').slice(0,40)
@@ -28,6 +29,6 @@ async function token(uid,{kind,id},paidRoom){
  const value=mock?'demo':RtcTokenBuilder.buildTokenWithUid(env.AGORA_APP_ID,env.AGORA_CERTIFICATE,channel,rtcUid,host?RtcRole.PUBLISHER:RtcRole.SUBSCRIBER,ttl,ttl)
  check(value,503)
  run('INSERT INTO visits VALUES(?,?,?,0) ON CONFLICT(id,uid) DO UPDATE SET seconds=seconds+CASE WHEN excluded.seen-seen<=65 THEN excluded.seen-seen ELSE 0 END,seen=excluded.seen',room,uid,now)
- return {channel,rtcUid,ttl,host,live,appId:env.AGORA_APP_ID,token:value,quality:paid?'720p':'480p',mock}
+ return {channel,rtcUid,ttl,host,live,appId:env.AGORA_APP_ID,token:value,quality:paid||premium?'720p':'480p',mock}
 }
 module.exports=token
