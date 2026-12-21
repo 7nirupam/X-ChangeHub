@@ -10,7 +10,15 @@ await exec(`create role anon;create role authenticated;create role service_role 
  create function auth.uid() returns uuid language sql as $$select current_setting('test.uid')::uuid$$;
  grant usage on schema auth to authenticated;`);
 for(const f of fs.readdirSync(__dirname+'/../migrations').sort())
- await exec(fs.readFileSync(__dirname+'/../migrations/'+f,'utf8'));
+ {
+ const sql=fs.readFileSync(__dirname+'/../migrations/'+f,'utf8');
+ // PGlite has no background scheduler. Execute the cleanup body directly.
+ if(f==='20261217160100_clip_expiry.sql'){
+   const job=sql.split('$job$');
+   assert.equal(job.length,3);
+   await exec(job[1]);
+ }else await exec(sql);
+ }
 const [a,b,c,x,y]=[1,2,3,4,5].map(i=>'00000000-0000-4000-8000-00000000000'+i);
 await exec(`insert into auth.users values ('${a}'),('${b}'),('${c}');
 set role service_role;
@@ -21,6 +29,7 @@ insert into chats values ('${x}');
 insert into chat_members values ('${x}','${a}');
 insert into messages(chat_id,sender_id,body) values ('${x}','${a}','hello');
 insert into subscriptions values ('${b}',now()+interval '1 day');`);
+await require('./mission_progress.cjs')(db,b,c);
 const grant=(user,id=x)=>scalar(`select reserve_video('${user}','exchange','${id}')`);
 assert.equal((await grant(c)).status,403);
 assert.equal((await grant(a,y)).status,403);

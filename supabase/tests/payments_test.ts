@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {createHmac} from "node:crypto";
 
 Deno.test("checkout checks signatures, ownership and capture before recovery", async () => {
- const env={RAZORPAY_MODE:"test",RAZORPAY_KEY_ID:"rzp_test_fixture",RAZORPAY_KEY_SECRET:"fixture",RAZORPAY_WEBHOOK_SECRET:"webhook",SUPABASE_URL:"https://local.invalid",SUPABASE_SERVICE_ROLE_KEY:"stub"};
+ const env={XCH_FIREBASE_PROJECT:"demo-xchangehub",RAZORPAY_MODE:"test",RAZORPAY_KEY_ID:"rzp_test_fixture",RAZORPAY_KEY_SECRET:"fixture",RAZORPAY_WEBHOOK_SECRET:"webhook",SUPABASE_URL:"https://local.invalid",SUPABASE_SERVICE_ROLE_KEY:"stub"};
  const old=globalThis.fetch, previous=new Map<string,string|undefined>();
  for(const [k,v] of Object.entries(env)){previous.set(k,Deno.env.get(k));Deno.env.set(k,v);}
  const id=crypto.randomUUID();

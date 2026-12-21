@@ -16,7 +16,7 @@ void message(BuildContext context,String text)=>ScaffoldMessenger.of(context)..h
 Widget heading(String text)=>Padding(padding:const EdgeInsets.only(top:21,bottom:10),child:Text(text,style:const TextStyle(fontSize:19,fontWeight:FontWeight.w800,color:ink)));
 Widget tile(IconData icon,String title,String detail,VoidCallback tap,{Color color=violet})=>Container(
  margin:const EdgeInsets.only(bottom:9),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(18),border:Border.all(color:const Color(0xffe6e7f3))),
- child:ListTile(contentPadding:const EdgeInsets.symmetric(horizontal:14,vertical:5),leading:CircleAvatar(backgroundColor:color.withValues(alpha:.1),child:Icon(icon,color:color)),title:Text(title,style:const TextStyle(fontWeight:FontWeight.w700,fontSize:15)),subtitle:Text(detail,style:const TextStyle(fontSize:13)),trailing:const Icon(Icons.chevron_right,size:19),onTap:tap));
+ child:Material(type:MaterialType.transparency,child:ListTile(contentPadding:const EdgeInsets.symmetric(horizontal:14,vertical:5),leading:CircleAvatar(backgroundColor:color.withValues(alpha:.1),child:Icon(icon,color:color)),title:Text(title,style:const TextStyle(fontWeight:FontWeight.w700,fontSize:15)),subtitle:Text(detail,style:const TextStyle(fontSize:13)),trailing:const Icon(Icons.chevron_right,size:19),onTap:tap)));
 Widget banner(String label,String title,String body,String cta,VoidCallback tap,{IconData icon=Icons.auto_awesome})=>Container(
  width:double.infinity,clipBehavior:Clip.antiAlias,
  decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xff262055),Color(0xff5144c4)],begin:Alignment.topLeft,end:Alignment.bottomRight),borderRadius:BorderRadius.circular(24)),
@@ -36,7 +36,7 @@ class Dashboard extends StatelessWidget{
  final Growth h;final ValueChanged<int> select;
  @override Widget build(BuildContext context){
  final user=h.guest?null:context.watch<AuthProvider>().currentUser;
- return Scaffold(appBar:AppBar(title:const Row(children:[Icon(Icons.swap_horizontal_circle_rounded,color:violet,size:32),SizedBox(width:8),Text('X-ChangeHub')]),actions:[if(!h.guest)const NotificationIcon()]),
+ return Scaffold(appBar:AppBar(title:const Row(children:[Icon(Icons.swap_horizontal_circle_rounded,color:violet,size:32),SizedBox(width:8),Flexible(child:FittedBox(fit:BoxFit.scaleDown,child:Text('X-ChangeHub')))]),actions:[if(!h.guest)const NotificationIcon()]),
  body:ListenableBuilder(listenable:h,builder:(c,_)=>RefreshIndicator(onRefresh:h.load,child:ListView(padding:const EdgeInsets.fromLTRB(18,14,18,28),children:[
  previewNote(h),
  banner(h.premium?'PREMIUM MEMBER':'FREE SKILL EXCHANGE','Hi, ${user?.username??"learner"}!','Share something you know. Find someone who can teach you something new.','Discover Peers',()=>peers(c,h),icon:Icons.swap_horizontal_circle_outlined),

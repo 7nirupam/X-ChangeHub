@@ -1,3 +1,4 @@
+@file:Suppress("DEPRECATION_ERROR", "DEPRECATION")
 import java.util.Properties
 import java.io.FileInputStream
 
@@ -39,9 +40,6 @@ android {
         isCoreLibraryDesugaringEnabled = true
     }
 
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_17.toString()
-    }
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
@@ -70,6 +68,7 @@ android {
             if (previewBuild) applicationIdSuffix = ".preview"
         }
         release {
+            proguardFiles("firebase-registrars.pro", "xch-razorpay.pro")
             signingConfig = signingConfigs.getByName("release")
         }
     }

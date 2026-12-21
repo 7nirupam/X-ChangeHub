@@ -25,8 +25,6 @@ dependencies:
   firebase_core: ^3.0.0
   firebase_auth: ^5.0.0
   cloud_firestore: ^5.0.0
-  firebase_storage: ^12.0.0
-  firebase_messaging: ^15.0.0
   
   # State Management
   provider: ^6.0.0
@@ -42,7 +40,6 @@ dependencies:
   
   # Image Handling
   image_picker: ^1.0.0
-  image_cropper: ^8.0.0
   
   # PDF Generation (for Portfolio)
   pdf: ^3.10.0
@@ -57,9 +54,6 @@ dependencies:
   share_plus: ^10.0.0
   
   # Video/Chat (for skill exchanges)
-  flutter_chat_ui: ^1.6.0
-  file_picker: ^8.0.0
-  cloud_functions: ^5.6.2  # For Google Meet integration
   
   # Video Conferencing:
   # jitsi_meet_flutter_sdk: ^10.0.0
@@ -78,10 +72,8 @@ dependencies:
   percent_indicator: ^4.2.0
   
   # Video Calling & Chat Enhancements
-  add_2_calendar: ^3.0.1
   
   # Enhanced Notifications
-  flutter_local_notifications: ^18.0.1
   timezone: ^0.9.0
 
 

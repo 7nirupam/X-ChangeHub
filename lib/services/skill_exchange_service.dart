@@ -67,7 +67,7 @@ class SkillExchangeService {
           .doc(exchange.id)
           .set(exchange.toMap());
 
-      // Send notification to teacher
+      unawaited(_alert(exchange.id,uid));
       await _notificationService.sendNewExchangeRequestNotification(
         teacherId: teacherId,
         learnerName: requester.fullName,

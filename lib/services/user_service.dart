@@ -25,7 +25,8 @@ class UserService {
     try {
       final uid = _auth.currentUser?.uid;
       if (uid == null) return null;
-      return getUserById(uid);
+      final user = await getUserById(uid);
+      return user?.copyWith(email: _auth.currentUser?.email ?? '');
     } catch (e) {
       throw Exception('Failed to get current user: $e');
     }
@@ -34,7 +35,7 @@ class UserService {
   // Update user profile
   Future<void> updateUserProfile(UserModel user) async {
     try {
-      await _firestore.collection('users').doc(user.uid).update(user.toMap());
+      await _firestore.collection('users').doc(user.uid).update(user.toMap()..remove('email'));
     } catch (e) {
       throw Exception('Failed to update profile: $e');
     }

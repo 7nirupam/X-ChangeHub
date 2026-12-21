@@ -21,6 +21,12 @@ class AuthService {
     required String username,
   }) async {
     try {
+      // Create user with email and password
+      final userCredential = await _auth.createUserWithEmailAndPassword(
+        email: email,
+        password: password,
+      );
+
       // Check if username is already taken
       final usernameQuery = await _firestore
           .collection('users')
@@ -29,14 +35,9 @@ class AuthService {
           .get();
 
       if (usernameQuery.docs.isNotEmpty) {
+        await userCredential.user!.delete();
         throw Exception('Username already taken');
       }
-
-      // Create user with email and password
-      final userCredential = await _auth.createUserWithEmailAndPassword(
-        email: email,
-        password: password,
-      );
 
       // Create user profile
       final userModel = UserModel(
@@ -52,7 +53,7 @@ class AuthService {
       await _firestore
           .collection('users')
           .doc(userCredential.user!.uid)
-          .set(userModel.toMap());
+          .set(userModel.toMap()..remove('email'));
 
       return userModel;
     } on FirebaseAuthException catch (e) {
@@ -93,7 +94,7 @@ class AuthService {
           .doc(userCredential.user!.uid)
           .get();
 
-      return UserModel.fromMap(userData.data()!);
+      return UserModel.fromMap({...userData.data()!, 'email':userCredential.user!.email??''});
     } on FirebaseAuthException catch (e) {
       throw Exception(_handleAuthError(e.code));
     } catch (e) {

@@ -5,14 +5,14 @@ import '../../services/user_service.dart';
 import '../../config/theme.dart';
 
 class LeaderboardScreen extends StatefulWidget {
-  const LeaderboardScreen({super.key});
+  final Future<List<UserModel>> Function()? load;
+  const LeaderboardScreen({super.key, this.load});
 
   @override
   State<LeaderboardScreen> createState() => _LeaderboardScreenState();
 }
 
 class _LeaderboardScreenState extends State<LeaderboardScreen> {
-  final UserService _userService = UserService();
   List<UserModel> _topUsers = [];
   bool _isLoading = true;
 
@@ -24,7 +24,10 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
 
   Future<void> _loadLeaderboard() async {
     try {
-      final users = await _userService.getLeaderboard(limit: 100);
+      final users =
+          await (widget.load?.call() ??
+              UserService().getLeaderboard(limit: 100));
+      if (!mounted) return;
       setState(() {
         _topUsers = users;
         _isLoading = false;
@@ -39,33 +42,32 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Leaderboard'),
-        centerTitle: true,
-      ),
-      body: HubBody(child:_isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : _topUsers.isEmpty
-              ? const Center(child: Text('No users found'))
-              : Column(
-                  children: [
-                    // Top 3 Podium
-                    if (_topUsers.length >= 3) _buildPodium(),
+      appBar: AppBar(title: const Text('Leaderboard'), centerTitle: true),
+      body: HubBody(
+        child: _isLoading
+            ? const Center(child: CircularProgressIndicator())
+            : _topUsers.isEmpty
+            ? const Center(child: Text('No users found'))
+            : Column(
+                children: [
+                  // Top 3 Podium
+                  if (_topUsers.length >= 3) _buildPodium(),
 
-                    // Rest of the list
-                    Expanded(
-                      child: ListView.builder(
-                        padding: const EdgeInsets.all(16),
-                        itemCount: _topUsers.length,
-                        itemBuilder: (context, index) {
-                          final user = _topUsers[index];
-                          return _buildRankCard(user, index + 1);
-                        },
-                      ),
+                  // Rest of the list
+                  Expanded(
+                    child: ListView.builder(
+                      padding: const EdgeInsets.all(16),
+                      itemCount: _topUsers.length,
+                      itemBuilder: (context, index) {
+                        final user = _topUsers[index];
+                        return _buildRankCard(user, index + 1);
+                      },
                     ),
-                  ],
-                ),
-    ));
+                  ),
+                ],
+              ),
+      ),
+    );
   }
 
   Widget _buildPodium() {
@@ -88,7 +90,12 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     );
   }
 
-  Widget _buildPodiumItem(UserModel user, int rank, double height, Color color) {
+  Widget _buildPodiumItem(
+    UserModel user,
+    int rank,
+    double height,
+    Color color,
+  ) {
     return Column(
       children: [
         Stack(
@@ -145,9 +152,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
               end: Alignment.bottomCenter,
               colors: [color, color.withOpacity(0.6)],
             ),
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(8),
-            ),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
           ),
           child: Center(
             child: Column(

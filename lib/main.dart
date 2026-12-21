@@ -1,3 +1,4 @@
+import 'services/growth.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -12,7 +13,7 @@ import 'providers/auth_provider.dart' as app_auth;
 import 'screens/splash_screen.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/auth/register_screen.dart';
-import 'screens/home/home_screen.dart';
+import 'screens/admin/console.dart';
 import 'firebase_options.dart';
 
 void main() {
@@ -80,7 +81,7 @@ class _StartupGateState extends State<StartupGate>{
             if(!done) const CircularProgressIndicator() else ...[
               const Text('Couldn’t start XChangeHub. Try again or check for an app update.',textAlign:TextAlign.center),
               const SizedBox(height:16),
-              FilledButton(onPressed:()=>setState(()=>pending=start()), child:const Text('Try again')),
+              FilledButton(onPressed:()=>setState((){pending=start();}), child:const Text('Try again')),
             ],
           ],
         )))),
@@ -97,6 +98,7 @@ class MyApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => app_auth.AuthProvider()),
+        ChangeNotifierProvider(create: (_) => Growth(false)),
       ],
       child: MaterialApp(
         title: 'XChangeHub',
@@ -106,7 +108,7 @@ class MyApp extends StatelessWidget {
         routes: {
           '/login': (context) => const LoginScreen(),
           '/register': (context) => const RegisterScreen(),
-          '/home': (context) => const HomeScreen(),
+          '/home': (context) => const AccountGate(),
         },
       ),
     );

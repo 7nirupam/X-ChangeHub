@@ -78,7 +78,7 @@ class _Gate extends State<AccountGate>{
 String dateLabel(dynamic value)=>value==null?'':DateFormat('d MMM yyyy, h:mm a').format(DateTime.parse(value).toLocal());
 
 class StaffConsole extends StatefulWidget{
- const StaffConsole({super.key});
+ final Future<Data> Function(String,[Data]) request; const StaffConsole({super.key,this.request=staffCall});
  @override State<StaffConsole> createState()=>_Console();
 }
 class _Console extends State<StaffConsole>{
@@ -93,8 +93,8 @@ class _Console extends State<StaffConsole>{
  setState((){busy=true;error=null;});
  bool saved=false;
  try{
- if(action!=null){await staffCall(action,args);saved=true;}
- final result=await staffCall('dashboard');
+ if(action!=null){await widget.request(action,args);saved=true;}
+ final result=await widget.request('dashboard');
  if(mounted)setState(()=>data=result);
  }catch(_){
  if(mounted)setState((){data=null;error=saved?'Saved. Refresh to load the latest data.':'Could not confirm the operation. Refresh and check your access.';});
@@ -124,6 +124,8 @@ class _Console extends State<StaffConsole>{
  final titles=['Support','Members','Content','Activity'];
  final rows=[tickets,users,materials,activity][index].where((r)=>r.values.join(' ').toLowerCase().contains(query)).toList();
  return Scaffold(appBar:AppBar(title:const Text('Admin panel'),actions:[
+ IconButton(tooltip:'Operations',onPressed:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>Operations(widget.request))),icon:const Icon(Icons.monitor_heart_outlined)),
+ IconButton(tooltip:'Push notifications',onPressed:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>const Announcements())),icon:const Icon(Icons.notifications_outlined)),
  IconButton(tooltip:'Refresh',onPressed:busy?null:()=>load(),icon:const Icon(Icons.refresh)),
  IconButton(tooltip:'Sign out',onPressed:()=>logout(c),icon:const Icon(Icons.logout))]),
  bottomNavigationBar:NavigationBar(selectedIndex:index,onDestinationSelected:(i)=>setState((){index=i;query='';}),destinations:[
@@ -134,7 +136,7 @@ class _Console extends State<StaffConsole>{
  if(error!=null)Padding(padding:const EdgeInsets.all(18),child:Text(error!)),
  if(data!=null)...[
  Container(margin:const EdgeInsets.fromLTRB(16,12,16,16),padding:const EdgeInsets.all(20),decoration:BoxDecoration(color:const Color(0xff242054),borderRadius:BorderRadius.circular(22)),
- child:Row(mainAxisAlignment:MainAxisAlignment.spaceAround,children:[
+ child:Wrap(alignment:WrapAlignment.spaceAround,runSpacing:8,spacing:8,children:[
  for(final entry in {'Members':users.length,'Premium':users.where((u)=>u['premium']).length,'Open tickets':tickets.where((t)=>t['status']=='Open').length}.entries)
  Column(children:[Text('${entry.value}',style:const TextStyle(color:Colors.white,fontSize:24,fontWeight:FontWeight.bold)),Text(entry.key,style:const TextStyle(color:Colors.white70))]) ])),
  Padding(padding:const EdgeInsets.symmetric(horizontal:16),child:TextField(key:ValueKey(index),decoration:InputDecoration(prefixIcon:const Icon(Icons.search),hintText:'Search ${titles[index].toLowerCase()}'),onChanged:(v)=>setState(()=>query=v.toLowerCase().trim()))),

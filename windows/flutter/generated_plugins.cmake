@@ -7,7 +7,6 @@ list(APPEND FLUTTER_PLUGIN_LIST
   firebase_core
   cloud_firestore
   firebase_auth
-  firebase_storage
   flutter_webrtc
   iris_method_channel
   agora_rtc_engine

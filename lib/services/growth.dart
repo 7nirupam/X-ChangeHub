@@ -1,4 +1,4 @@
-import 'diagnostics.dart';
+
 import 'dart:convert';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
@@ -20,6 +20,8 @@ class HubError implements Exception{
  @override String toString()=>message;
 }
 
+Data mobileRequest(String endpoint,Data body)=>{...body,'action':endpoint,if(endpoint=='mentor')'provider':'jarvislabs'};
+
 class Growth extends ChangeNotifier{
  Growth(this.guest);
  final bool guest;
@@ -36,7 +38,7 @@ class Growth extends ChangeNotifier{
  bool closed=false;
  @override void dispose(){closed=true;super.dispose();}
  void changed(){if(!closed)notifyListeners();}
- bool get premium=>data['premium']==true;
+ bool get premium=>data['premium']==true && (demo || (data['expires'] is int && data['expires'] > DateTime.now().millisecondsSinceEpoch));
  int get remaining=>data['remaining']??900;
  Data? get path=>data['path'];
  Future<void> save()async{
@@ -46,9 +48,14 @@ class Growth extends ChangeNotifier{
  Future<dynamic> request(String endpoint,[Data body=const {},String? bearer])async{
   const origin=String.fromEnvironment('STUDIO_ORIGIN');
   final base=Uri.parse(origin.isEmpty&&kIsWeb?Uri.base.origin:origin);
-  if(base.scheme!='https'&&!['localhost','127.0.0.1'].contains(base.host))throw HubError('Learning services need a secure server connection.');
-  final r=await http.post(base.replace(path:'/api/$endpoint'),headers:{'Authorization':'Bearer ${bearer??session}','Content-Type':'application/json'},body:jsonEncode(body)).timeout(const Duration(seconds:50));
+  if(!useSupabaseHub && base.scheme!='https'&&!['localhost','127.0.0.1'].contains(base.host))throw HubError('Learning services need a secure server connection.');
+  if(endpoint=='checkout') throw HubError('Purchases are closed during the free pilot.');
+  final identity=owner;
+  final access=useSupabaseHub?await FirebaseAuth.instance.currentUser?.getIdToken():bearer??session;
+  if(useSupabaseHub && (access==null||identity!=owner))throw HubError('Please sign in again.');
+  final r=await http.post(useSupabaseHub?learningEndpoint:base.replace(path:'/api/$endpoint'),headers:{'Authorization':'Bearer $access','Content-Type':'application/json'},body:jsonEncode(useSupabaseHub?mobileRequest(endpoint,body):body)).timeout(const Duration(seconds:50));
   if(r.statusCode!=200)throw HubError(const {401:'Sign in again to continue.',403:'Access restricted. Check your plan and verified email.',409:'Seat unavailable or another room is still active.',410:'Daily study time used. Resets at midnight IST.',429:'Please wait a moment and retry.'}[r.statusCode]??'Service unavailable. Please retry.');
+  if(identity!=owner)throw HubError('Account changed.');
   return jsonDecode(r.body);
  }
  Future<void> load()async{
@@ -74,6 +81,13 @@ class Growth extends ChangeNotifier{
     }
     await save();
    }else{
+    if(useSupabaseHub){
+     final Data account=await request('account');
+     if(account['uid']!=owner)throw HubError('Sign in again.');
+     data=account;
+     plans=List<Data>.from(account['plans']??[]);
+     catalog=List<Data>.from(account['catalog']??[]);
+    }else{
     final token=await FirebaseAuth.instance.currentUser!.getIdToken();
     final ticket=await request('handoff',{},token);
     session=(await request('redeem',{},ticket['ticket']))['session'];
@@ -81,6 +95,7 @@ class Growth extends ChangeNotifier{
     plans=List<Data>.from(data['plans']);
     catalog=List<Data>.from(await request('catalog'));
     if(premium){final plan=await request('path');if(plan['result']!=null)data['path']=plan;}
+    }
    }
   }catch(e){error=e is HubError?e.message:'Could not refresh learning services.';}
   loaded=true;changed();

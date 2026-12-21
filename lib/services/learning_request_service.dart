@@ -2,17 +2,16 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:uuid/uuid.dart';
 import '../models/learning_request_model.dart';
-import '../models/user_model.dart';
+
 import '../models/skill_exchange_model.dart';
 import 'user_service.dart';
-import 'skill_exchange_service.dart';
 import 'notification_service.dart';
 
 class LearningRequestService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final UserService _userService = UserService();
-  final SkillExchangeService _exchangeService = SkillExchangeService();
+
   final NotificationService _notificationService = NotificationService();
   final Uuid _uuid = const Uuid();
 
