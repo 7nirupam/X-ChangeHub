@@ -133,6 +133,7 @@ class SkillExchangeService {
     required String exchangeId,
     required DateTime scheduledTime,
     required int duration,
+    String? sessionType = 'xchangehub',
     String? meetingLink,
   }) async {
     try {
@@ -147,6 +148,7 @@ class SkillExchangeService {
         'status': ExchangeStatus.accepted.name,
         'scheduledTime': scheduledTime.toIso8601String(),
         'duration': duration,
+        'sessionType': sessionType ?? 'xchangehub',
         'meetingLink': meetingLink,
       });
 
@@ -349,5 +351,19 @@ class SkillExchangeService {
               exchange.teacherId == uid || exchange.requesterId == uid)
           .toList();
     });
+  }
+
+  // Associate learning plan with exchange
+  Future<void> associateLearningPlan({
+    required String exchangeId,
+    required String learningPlanId,
+  }) async {
+    try {
+      await _firestore.collection('skill_exchanges').doc(exchangeId).update({
+        'learningPlanId': learningPlanId,
+      });
+    } catch (e) {
+      throw Exception('Failed to associate learning plan: $e');
+    }
   }
 }

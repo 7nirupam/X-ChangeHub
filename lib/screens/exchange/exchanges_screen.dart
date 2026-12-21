@@ -7,6 +7,12 @@ import '../../services/skill_exchange_service.dart';
 import '../../widgets/exchange_dialogs.dart';
 import '../learning_request/browse_requests_screen.dart';
 import '../learning_request/post_request_screen.dart';
+import '../learning_plan/learning_plan_screen.dart';
+import '../video/video_learning_room_screen.dart';
+import '../video/zoho_meeting_room_screen.dart';
+import '../../services/zoho_meeting_service.dart';
+import '../../widgets/review_dialog.dart';
+import '../../models/review_model.dart';
 
 class ExchangesScreen extends StatefulWidget {
   const ExchangesScreen({super.key});
@@ -18,6 +24,7 @@ class ExchangesScreen extends StatefulWidget {
 class _ExchangesScreenState extends State<ExchangesScreen> with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final SkillExchangeService _exchangeService = SkillExchangeService();
+  final ZohoMeetingService _zohoMeetingService = ZohoMeetingService();
 
   @override
   void initState() {
@@ -178,15 +185,37 @@ class _ExchangesScreenState extends State<ExchangesScreen> with SingleTickerProv
         exchangeId: exchange.id,
         scheduledTime: result['scheduledTime'],
         duration: result['duration'],
+        sessionType: result['sessionType'],
         meetingLink: result['meetingLink'],
       );
+
+      String? zohoWarning;
+      if (result['sessionType'] == 'zoho_meet') {
+        try {
+          await _zohoMeetingService.createZohoMeeting(
+            exchangeId: exchange.id,
+            topic: 'XchangeHub: ${exchange.skillRequested}',
+            startTime: result['scheduledTime'] as DateTime?,
+            durationMinutes: result['duration'] as int?,
+          );
+        } catch (zohoErr) {
+          zohoWarning =
+              'Exchange scheduled, but Zoho Meeting setup needs retry in Zoho Meet lobby: $zohoErr';
+        }
+      }
 
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Exchange scheduled with ${exchange.requesterName}!'),
-          backgroundColor: AppTheme.successColor,
+          content: Text(
+            zohoWarning ??
+                (result['sessionType'] == 'zoho_meet'
+                    ? 'Exchange & Zoho Meeting scheduled with ${exchange.requesterName}!'
+                    : 'Exchange scheduled with ${exchange.requesterName}!'),
+          ),
+          backgroundColor:
+              zohoWarning != null ? AppTheme.warningColor : AppTheme.successColor,
         ),
       );
     } catch (e) {
@@ -332,19 +361,92 @@ class _ExchangesScreenState extends State<ExchangesScreen> with SingleTickerProv
                   ),
                 ],
               ),
-            if (isActive)
+            if (isActive) ...[
+              // Primary In-App WebRTC Video Room Action
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: () {
+                    final currentUserId = FirebaseAuth.instance.currentUser?.uid ?? '';
+                    final bool isRequester = exchange.requesterId == currentUserId;
+                    final String peerId = isRequester ? exchange.teacherId : exchange.requesterId;
+                    final String peerName = isRequester ? exchange.teacherName : exchange.requesterName;
+                    final String? peerImageUrl = isRequester ? exchange.teacherImageUrl : exchange.requesterImageUrl;
+
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => VideoLearningRoomScreen(
+                          exchangeId: exchange.id,
+                          currentUserId: currentUserId,
+                          peerId: peerId,
+                          peerName: peerName,
+                          peerImageUrl: peerImageUrl,
+                          skillName: exchange.skillRequested,
+                          googleMeetFallbackLink: exchange.meetingLink,
+                        ),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.video_call, size: 22),
+                  label: const Text('Start Learning Session'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.primaryColor,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
               Row(
                 children: [
                   Expanded(
                     child: OutlinedButton.icon(
+                      onPressed: () {
+                        final currentUserId = FirebaseAuth.instance.currentUser?.uid ?? '';
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => LearningPlanScreen(
+                              exchangeId: exchange.id,
+                              mentorId: exchange.teacherId,
+                              learnerId: exchange.requesterId,
+                              skillName: exchange.skillRequested,
+                              currentUserId: currentUserId,
+                            ),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.assignment_outlined, size: 18),
+                      label: const Text('Plan'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton.icon(
                       onPressed: () async {
-                        // Always open the default Google Meet link
+                        if (exchange.isZohoMeeting) {
+                          final currentUserId =
+                              FirebaseAuth.instance.currentUser?.uid ?? '';
+                          final outcome = await Navigator.push<String>(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => ZohoMeetingRoomScreen(
+                                exchange: exchange,
+                                currentUserId: currentUserId,
+                              ),
+                            ),
+                          );
+                          if (outcome == 'complete' && mounted) {
+                            await _completeExchangeFlow(exchange);
+                          }
+                          return;
+                        }
+
+                        // Always open the default Google Meet link fallback
                         try {
-                          // Default meeting room for all skill exchanges
-                          const defaultMeetLink = 'https://meet.google.com/mqd-mrrv-afq';
-                          
+                          final defaultMeetLink = exchange.meetingLink ?? 'https://meet.google.com/mqd-mrrv-afq';
                           debugPrint('🎥 Opening Google Meet: $defaultMeetLink');
-                          
                           final uri = Uri.parse(defaultMeetLink);
                           if (await canLaunchUrl(uri)) {
                             await launchUrl(
@@ -366,50 +468,31 @@ class _ExchangesScreenState extends State<ExchangesScreen> with SingleTickerProv
                           );
                         }
                       },
-                      icon: const Icon(Icons.video_call),
-                      label: const Text('Join Google Meet'),
+                      icon: Icon(
+                        exchange.isZohoMeeting
+                            ? Icons.groups_rounded
+                            : Icons.open_in_new,
+                        size: 18,
+                      ),
+                      label: Text(exchange.isZohoMeeting ? 'Zoho Meet' : 'Meet'),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: ElevatedButton.icon(
-                      onPressed: () async {
-                        // Simple completion using the service
-                        try {
-                          final currentUserId = FirebaseAuth.instance.currentUser?.uid;
-                          await _exchangeService.completeExchange(
-                            exchangeId: exchange.id,
-                            isRequester: exchange.requesterId == currentUserId,
-                            rating: 5.0, // Default rating for now
-                            review: 'Exchange completed successfully',
-                          );
-                          
-                          if (!mounted) return;
-                          
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Exchange marked as completed!'),
-                              backgroundColor: AppTheme.successColor,
-                            ),
-                          );
-                        } catch (e) {
-                          if (!mounted) return;
-                          
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text('Error: $e'),
-                              backgroundColor: AppTheme.errorColor,
-                            ),
-                          );
-                        }
-                      },
-                      icon: const Icon(Icons.check),
+                      onPressed: () => _completeExchangeFlow(exchange),
+                      icon: const Icon(Icons.check, size: 18),
                       label: const Text('Complete'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppTheme.successColor,
+                        foregroundColor: Colors.white,
+                      ),
                     ),
                   ),
                 ],
               ),
-            if (isCompleted)
+            ],
+            if (isCompleted) ...[
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
@@ -431,10 +514,84 @@ class _ExchangesScreenState extends State<ExchangesScreen> with SingleTickerProv
                   ],
                 ),
               ),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () {
+                    final currentUserId = FirebaseAuth.instance.currentUser?.uid ?? '';
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => LearningPlanScreen(
+                          exchangeId: exchange.id,
+                          mentorId: exchange.teacherId,
+                          learnerId: exchange.requesterId,
+                          skillName: exchange.skillRequested,
+                          currentUserId: currentUserId,
+                        ),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.assignment_outlined),
+                  label: const Text('View Learning Plan'),
+                ),
+              ),
+            ],
           ],
         ),
       ),
     );
+  }
+
+  Future<void> _completeExchangeFlow(SkillExchangeModel exchange) async {
+    final currentUserId = FirebaseAuth.instance.currentUser?.uid;
+    if (currentUserId == null) return;
+
+    final bool isRequester = exchange.requesterId == currentUserId;
+    final String revieweeId =
+        isRequester ? exchange.teacherId : exchange.requesterId;
+    final String revieweeName =
+        isRequester ? exchange.teacherName : exchange.requesterName;
+
+    final bool? reviewSubmitted = await showDialog<bool>(
+      context: context,
+      builder: (context) => ReviewDialog(
+        revieweeId: revieweeId,
+        revieweeName: revieweeName,
+        type: ReviewType.skillExchange,
+        relatedId: exchange.id,
+      ),
+    );
+
+    if (reviewSubmitted != true) return;
+
+    try {
+      await _exchangeService.completeExchange(
+        exchangeId: exchange.id,
+        isRequester: isRequester,
+        rating: 5.0,
+        review: 'Exchange completed',
+      );
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Exchange marked as completed!'),
+          backgroundColor: AppTheme.successColor,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error: $e'),
+          backgroundColor: AppTheme.errorColor,
+        ),
+      );
+    }
   }
 
   Widget _buildEmptyState(String message, IconData icon) {

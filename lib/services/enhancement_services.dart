@@ -219,26 +219,106 @@ class ModerationService {
 
 /// Service for skill verification
 class VerificationService {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  final FirebaseAuth _auth = FirebaseAuth.instance;
+  final FirebaseFirestore? _customFirestore;
+  final FirebaseAuth? _customAuth;
+
+  VerificationService({
+    FirebaseFirestore? firestore,
+    FirebaseAuth? auth,
+  })  : _customFirestore = firestore,
+        _customAuth = auth;
+
+  FirebaseFirestore get _firestore => _customFirestore ?? FirebaseFirestore.instance;
+  FirebaseAuth get _auth => _customAuth ?? FirebaseAuth.instance;
   final Uuid _uuid = const Uuid();
+
+  /// Checks if current user has reviewer or admin custom claim
+  Future<bool> isReviewer({bool forceRefresh = false}) async {
+    final user = _auth.currentUser;
+    if (user == null) return false;
+    final idTokenResult = await user.getIdTokenResult(forceRefresh);
+    final claims = idTokenResult.claims;
+    if (claims == null) return false;
+    return (claims['reviewer'] == true) || (claims['admin'] == true);
+  }
+
+  /// Check if a user is eligible for skill verification via completed Learning Plan
+  Future<bool> checkVerificationEligibility(String userId, String skill) async {
+    try {
+      final snapshot = await _firestore
+          .collection('learning_plans')
+          .where('learnerId', isEqualTo: userId)
+          .where('skillName', isEqualTo: skill)
+          .where('status', isEqualTo: 'completed')
+          .limit(1)
+          .get();
+      return snapshot.docs.isNotEmpty;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /// Checks whether a user already has an active verification request (pending, underReview, verified)
+  /// or already has the skill listed in their user profile's verifiedSkills array.
+  Future<bool> hasActiveVerificationRequest(String userId, String skill) async {
+    // 1. Check user document verifiedSkills array if accessible
+    try {
+      final userDoc = await _firestore.collection('users').doc(userId).get();
+      if (userDoc.exists) {
+        final userData = userDoc.data();
+        final verifiedSkills = List<String>.from(userData?['verifiedSkills'] ?? []);
+        if (verifiedSkills.contains(skill)) {
+          return true;
+        }
+      }
+    } catch (_) {
+      // Ignore document fetch errors to maintain resilient fallback
+    }
+
+    // 2. Query verifications collection for active request status
+    final snapshot = await _firestore
+        .collection('verifications')
+        .where('userId', isEqualTo: userId)
+        .where('skill', isEqualTo: skill)
+        .get();
+
+    final activeStatusNames = {
+      VerificationStatus.pending.name,
+      VerificationStatus.underReview.name,
+      VerificationStatus.verified.name,
+    };
+
+    return snapshot.docs.any((doc) {
+      final data = doc.data();
+      final status = data['status'];
+      return activeStatusNames.contains(status);
+    });
+  }
 
   /// Request skill verification
   Future<String> requestVerification({
     required String skill,
     required VerificationType type,
     String? certificateUrl,
+    String? learningPlanId,
   }) async {
     final currentUser = _auth.currentUser;
     if (currentUser == null) throw Exception('Not authenticated');
+
+    final activeExists = await hasActiveVerificationRequest(currentUser.uid, skill);
+    if (activeExists) {
+      throw Exception('An active verification request or verified badge already exists for "$skill".');
+    }
 
     final verification = SkillVerificationModel(
       id: _uuid.v4(),
       userId: currentUser.uid,
       skill: skill,
       type: type,
+      status: VerificationStatus.pending,
       requestedAt: DateTime.now(),
       certificateUrl: certificateUrl,
+      learningPlanId: learningPlanId,
     );
 
     await _firestore.collection('verifications').doc(verification.id).set(verification.toMap());
@@ -272,7 +352,38 @@ class VerificationService {
     return snapshot.docs.isNotEmpty;
   }
 
-  /// Verify a skill (admin/automated function)
+  /// Streams real-time pending skill verification requests for Reviewers/Admins.
+  /// Respects Firestore security rules (read allowed if isReviewer()).
+  Stream<List<SkillVerificationModel>> watchPendingVerifications({VerificationStatus? status}) {
+    final targetStatus = status ?? VerificationStatus.pending;
+    return _firestore
+        .collection('verifications')
+        .where('status', isEqualTo: targetStatus.name)
+        .orderBy('requestedAt', descending: true)
+        .snapshots()
+        .map((snapshot) {
+      return snapshot.docs
+          .map((doc) => SkillVerificationModel.fromMap(doc.data()))
+          .toList();
+    });
+  }
+
+  /// Streams real-time verification requests belonging to a specific user.
+  /// Automatically updates when request status changes (pending -> verified/rejected/revoked).
+  Stream<List<SkillVerificationModel>> watchUserVerifications(String userId) {
+    return _firestore
+        .collection('verifications')
+        .where('userId', isEqualTo: userId)
+        .orderBy('requestedAt', descending: true)
+        .snapshots()
+        .map((snapshot) {
+      return snapshot.docs
+          .map((doc) => SkillVerificationModel.fromMap(doc.data()))
+          .toList();
+    });
+  }
+
+  /// Verify a skill (admin/reviewer function requiring Custom Claims)
   Future<void> verifySkill({
     required String verificationId,
     required bool approve,
@@ -282,6 +393,11 @@ class VerificationService {
     final currentUser = _auth.currentUser;
     if (currentUser == null) throw Exception('Not authenticated');
 
+    final authorized = await isReviewer();
+    if (!authorized) {
+      throw Exception('Unauthorized: Only reviewers or administrators can approve or reject skill verifications');
+    }
+
     await _firestore.collection('verifications').doc(verificationId).update({
       'status': approve ? VerificationStatus.verified.name : VerificationStatus.rejected.name,
       'verifiedAt': Timestamp.fromDate(DateTime.now()),
@@ -290,7 +406,7 @@ class VerificationService {
       'testScore': testScore,
     });
 
-    // If approved, add verified badge
+    // If approved, update user's verified skills list
     if (approve) {
       final verification = await _firestore
           .collection('verifications')
@@ -302,12 +418,45 @@ class VerificationService {
         final userId = data['userId'];
         final skill = data['skill'];
 
-        // Update user's verified skills list
         await _firestore.collection('users').doc(userId).update({
           'verifiedSkills': FieldValue.arrayUnion([skill]),
         });
       }
     }
+  }
+
+  /// Revokes an existing skill verification (admin/reviewer function)
+  Future<void> revokeVerification({
+    required String verificationId,
+    required String reason,
+  }) async {
+    final currentUser = _auth.currentUser;
+    if (currentUser == null) throw Exception('Not authenticated');
+
+    final authorized = await isReviewer();
+    if (!authorized) {
+      throw Exception('Unauthorized: Only reviewers or administrators can revoke skill verifications');
+    }
+
+    final docRef = _firestore.collection('verifications').doc(verificationId);
+    final docSnap = await docRef.get();
+    if (!docSnap.exists || docSnap.data() == null) {
+      throw Exception('Verification record not found');
+    }
+
+    final verification = SkillVerificationModel.fromMap(docSnap.data()!);
+
+    await docRef.update({
+      'status': VerificationStatus.revoked.name,
+      'notes': 'Revoked by reviewer: $reason',
+      'verifiedBy': currentUser.uid,
+      'verifiedAt': Timestamp.fromDate(DateTime.now()),
+    });
+
+    // Remove from user's verifiedSkills array
+    await _firestore.collection('users').doc(verification.userId).update({
+      'verifiedSkills': FieldValue.arrayRemove([verification.skill]),
+    });
   }
 }
 

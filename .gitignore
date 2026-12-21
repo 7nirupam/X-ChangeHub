@@ -43,3 +43,23 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+.vercel
+
+# Environment, Secrets & Credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+zoho_tokens.json
+zoho_*.json
+ZOHO_CLIENT_ID*
+ZOHO_CLIENT_SECRET*
+ZOHO_REFRESH_TOKEN*
+*.secret
+*.secret.*
+*credentials*.json
+*secrets*.json
+serviceAccountKey.json
+service-account*.json
+*-firebase-adminsdk-*.json
