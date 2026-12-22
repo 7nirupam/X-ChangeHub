@@ -66,13 +66,9 @@ class _SplashScreenState extends State<SplashScreen>
       await XubiTour.open(context);
     }
     if (!mounted) return;
-    // Navigate based on auth state, email verification, and web direct routes
+    // Navigate based on auth state and web direct routes
     if (authProvider.isAuthenticated) {
-      if (authProvider.isEmailVerified) {
-        Navigator.pushReplacementNamed(context, '/home');
-      } else {
-        Navigator.pushReplacementNamed(context, '/verify-email');
-      }
+      Navigator.pushReplacementNamed(context, '/home');
     } else {
       if (kIsWeb && Uri.base.fragment.contains('register')) {
         Navigator.pushReplacementNamed(context, '/register');

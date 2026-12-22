@@ -37,18 +37,7 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!mounted) return;
 
     if (success) {
-      // Check if user's email is verified
-      if (!authProvider.isEmailVerified) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Please verify your email to access all features.'),
-            backgroundColor: AppTheme.warningColor,
-          ),
-        );
-        Navigator.pushReplacementNamed(context, '/verify-email');
-      } else {
-        Navigator.pushReplacementNamed(context, '/home');
-      }
+      Navigator.pushReplacementNamed(context, '/home');
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
