@@ -14,7 +14,6 @@ import 'providers/auth_provider.dart' as app_auth;
 import 'screens/splash_screen.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/auth/register_screen.dart';
-import 'screens/auth/email_verification_screen.dart';
 import 'screens/home/home_screen.dart';
 import 'firebase_options.dart';
 
@@ -113,7 +112,6 @@ class MyApp extends StatelessWidget {
         routes: {
           '/login': (context) => const LoginScreen(),
           '/register': (context) => const RegisterScreen(),
-          '/verify-email': (context) => const EmailVerificationScreen(),
           '/home': (context) => const HomeScreen(),
         },
       ),

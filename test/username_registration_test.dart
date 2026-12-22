@@ -241,7 +241,7 @@ void main() {
 
       expect(user, isNotNull);
       expect(user!.uid, 'uid_1');
-      expect(auth.createdUsers.single.verificationEmailsSent, 1);
+      expect(auth.createdUsers.single.verificationEmailsSent, 0);
 
       expect(store.read('usernames/alice_smith'), {'uid': 'uid_1'});
       final savedProfile = store.read('users/uid_1');

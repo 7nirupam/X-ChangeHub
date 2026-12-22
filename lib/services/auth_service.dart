@@ -106,14 +106,6 @@ class AuthService {
         password: password,
       );
 
-      // Immediately send email verification
-      try {
-        await userCredential.user!.sendEmailVerification();
-      } catch (verificationError) {
-        // If email verification delivery fails, continue with profile creation
-        // but log/warn so user can click resend on the verification screen
-      }
-
       // Create user profile
       final userModel = UserModel(
         uid: userCredential.user!.uid,
