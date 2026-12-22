@@ -4,8 +4,16 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/user_model.dart';
 
 class AuthService {
-  final FirebaseAuth _auth = FirebaseAuth.instance;
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  static final RegExp _handlePattern = RegExp(r'^[a-zA-Z0-9_]{3,20}$');
+
+  final FirebaseAuth _auth;
+  final FirebaseFirestore _firestore;
+
+  AuthService({
+    FirebaseAuth? auth,
+    FirebaseFirestore? firestore,
+  })  : _auth = auth ?? FirebaseAuth.instance,
+        _firestore = firestore ?? FirebaseFirestore.instance;
 
   // Get current user stream
   Stream<User?> get authStateChanges => _auth.authStateChanges();
@@ -33,17 +41,16 @@ class AuthService {
     return claims['admin'] == true;
   }
 
-  /// Checks if a username is available (case-insensitive check)
+  /// Checks if a username is available via the `/usernames` reservation registry
+  /// (case-insensitive point lookup without querying `/users`).
   Future<bool> checkUsernameAvailability(String username) async {
     try {
       final trimmed = username.trim();
-      if (trimmed.isEmpty) return false;
-      final query = await _firestore
-          .collection('users')
-          .where('username', isEqualTo: trimmed)
-          .limit(1)
-          .get();
-      return query.docs.isEmpty;
+      if (!_handlePattern.hasMatch(trimmed)) return false;
+      final normalized = trimmed.toLowerCase();
+      final doc =
+          await _firestore.collection('usernames').doc(normalized).get();
+      return !doc.exists;
     } catch (e) {
       // In case of permission or connection issue, throw to let caller know
       rethrow;
@@ -117,16 +124,32 @@ class AuthService {
         lastActive: DateTime.now(),
       );
 
-      // Save to Firestore (omit email per firestore.rules privacy constraint)
+      // Atomically reserve lowercase handle + create profile (omit email per firestore.rules)
+      final uid = userCredential.user!.uid;
+      final normalizedHandle = cleanUsername.toLowerCase();
+      final usernameRef =
+          _firestore.collection('usernames').doc(normalizedHandle);
+      final userRef = _firestore.collection('users').doc(uid);
+
       try {
-        await _firestore
-            .collection('users')
-            .doc(userCredential.user!.uid)
-            .set(userModel.toMap()..remove('email'));
+        await _firestore.runTransaction((tx) async {
+          final existingReservation = await tx.get(usernameRef);
+          if (existingReservation.exists) {
+            throw StateError('USERNAME_TAKEN');
+          }
+          tx.set(usernameRef, {'uid': uid});
+          tx.set(userRef, userModel.toMap()..remove('email'));
+        });
       } catch (firestoreError) {
-        // Safe rollback: if Firestore profile creation fails, remove the auth user
-        // to avoid orphaned auth credentials without a profile
-        await userCredential.user?.delete();
+        // Safe rollback: if reservation or profile creation fails, remove the auth user
+        // to avoid orphaned auth credentials without a profile.
+        try {
+          await userCredential.user?.delete();
+        } catch (_) {}
+        if (firestoreError is StateError &&
+            firestoreError.message == 'USERNAME_TAKEN') {
+          throw Exception('Username is already taken. Please choose another.');
+        }
         throw Exception('Failed to create user profile ($firestoreError). Please try again.');
       }
 

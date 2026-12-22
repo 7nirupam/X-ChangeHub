@@ -6,7 +6,10 @@ import 'package:url_launcher/url_launcher.dart';
 Future<void> openStudio(BuildContext context, [String kind = '', String id = '']) async {
   try {
     const origin = String.fromEnvironment('STUDIO_ORIGIN');
-    final base = Uri.parse(origin.isEmpty && kIsWeb ? Uri.base.origin : origin);
+    if (kIsWeb && origin.trim().isEmpty) {
+      throw StateError('Studio origin not configured');
+    }
+    final base = Uri.parse(origin);
     if (base.scheme != 'https' && !['localhost', '127.0.0.1'].contains(base.host)) {
       throw StateError('Missing secure studio origin');
     }

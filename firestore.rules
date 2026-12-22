@@ -37,13 +37,38 @@ service cloud.firestore {
              (!('completedExchanges' in request.resource.data) || request.resource.data.completedExchanges <= resource.data.completedExchanges + 1);
     }
     
+    function isValidUsernameHandle(handle) {
+      return handle is string &&
+             handle == handle.lower() &&
+             handle.matches('^[a-z0-9_]{3,20}$');
+    }
+
+    // Username reservation registry (enforces atomic case-insensitive uniqueness without exposing /users)
+    match /usernames/{handle} {
+      // Single-doc point lookup allowed for live availability checks; collection listing is denied.
+      allow get: if isValidUsernameHandle(handle);
+      allow list: if false;
+      allow create: if isOwner(request.resource.data.uid) &&
+                       isValidUsernameHandle(handle) &&
+                       !exists(/databases/$(database)/documents/usernames/$(handle)) &&
+                       request.resource.data.keys().hasOnly(['uid']) &&
+                       getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.username.lower() == handle;
+      allow update: if false;
+      allow delete: if isAuthenticated() && resource.data.uid == request.auth.uid;
+    }
+
     // Users collection
     match /users/{userId} {
       allow read: if isAuthenticated();
-      allow create: if isOwner(userId) && !('email' in request.resource.data);
+      allow create: if isOwner(userId) &&
+                       !('email' in request.resource.data) &&
+                       request.resource.data.uid == userId &&
+                       request.resource.data.username is string &&
+                       isValidUsernameHandle(request.resource.data.username.lower()) &&
+                       getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username.lower())).data.uid == userId;
       
-      // Allow owner to update profile (without tampering protected fields or email) or bounded stat updates
-      allow update: if !request.resource.data.diff(resource.data).affectedKeys().hasAny(['email']) && ((isOwner(userId) && userProtectedFieldsUnchanged()) || isStatRewardUpdate());
+      // Allow owner to update profile (without tampering protected fields, email, uid, or username) or bounded stat updates
+      allow update: if !request.resource.data.diff(resource.data).affectedKeys().hasAny(['email', 'uid', 'username']) && ((isOwner(userId) && userProtectedFieldsUnchanged()) || isStatRewardUpdate());
       
       allow delete: if isOwner(userId);
     }

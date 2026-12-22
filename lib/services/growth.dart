@@ -23,8 +23,18 @@ class HubError implements Exception{
 Data mobileRequest(String endpoint,Data body)=>{...body,'action':endpoint,if(endpoint=='mentor')'provider':'jarvislabs'};
 
 class Growth extends ChangeNotifier{
- Growth(this.guest);
+ static const String configuredStudioOrigin = String.fromEnvironment('STUDIO_ORIGIN');
+ Growth(
+  this.guest, {
+  @visibleForTesting bool? isWebOverride,
+  @visibleForTesting String? studioOriginOverride,
+ }) : _isWebPlatform = isWebOverride ?? kIsWeb,
+      _studioOrigin = studioOriginOverride ?? configuredStudioOrigin;
  final bool guest;
+ final bool _isWebPlatform;
+ final String _studioOrigin;
+ bool get _useSupabase => !_isWebPlatform && _studioOrigin.trim().isEmpty;
+ bool get isWebStudioUnconfigured => !demo && _isWebPlatform && _studioOrigin.trim().isEmpty;
  bool get demo=>preview;
  Data data={};
  List<Data> catalog=[];
@@ -46,20 +56,28 @@ class Growth extends ChangeNotifier{
   if(demo)await prefs.setString(key,jsonEncode(data));
  }
  Future<dynamic> request(String endpoint,[Data body=const {},String? bearer])async{
-  const origin=String.fromEnvironment('STUDIO_ORIGIN');
-  final base=Uri.parse(origin.isEmpty&&kIsWeb?Uri.base.origin:origin);
-  if(!useSupabaseHub && base.scheme!='https'&&!['localhost','127.0.0.1'].contains(base.host))throw HubError('Learning services need a secure server connection.');
+  if(isWebStudioUnconfigured)throw HubError('Learning hub extras require STUDIO_ORIGIN on web.');
+  final base=Uri.parse(_studioOrigin.isEmpty&&_isWebPlatform?Uri.base.origin:_studioOrigin);
+  if(!_useSupabase && base.scheme!='https'&&!['localhost','127.0.0.1'].contains(base.host))throw HubError('Learning services need a secure server connection.');
   if(endpoint=='checkout') throw HubError('Purchases are closed during the free pilot.');
   final identity=owner;
-  final access=useSupabaseHub?await FirebaseAuth.instance.currentUser?.getIdToken():bearer??session;
-  if(useSupabaseHub && (access==null||identity!=owner))throw HubError('Please sign in again.');
-  final r=await http.post(useSupabaseHub?learningEndpoint:base.replace(path:'/api/$endpoint'),headers:{'Authorization':'Bearer $access','Content-Type':'application/json'},body:jsonEncode(useSupabaseHub?mobileRequest(endpoint,body):body)).timeout(const Duration(seconds:50));
+  final access=_useSupabase?await FirebaseAuth.instance.currentUser?.getIdToken():bearer??session;
+  if(_useSupabase && (access==null||identity!=owner))throw HubError('Please sign in again.');
+  final r=await http.post(_useSupabase?learningEndpoint:base.replace(path:'/api/$endpoint'),headers:{'Authorization':'Bearer $access','Content-Type':'application/json'},body:jsonEncode(_useSupabase?mobileRequest(endpoint,body):body)).timeout(const Duration(seconds:50));
   if(r.statusCode!=200)throw HubError(const {401:'Sign in again to continue.',403:'Access restricted. Check your plan and verified email.',409:'Seat unavailable or another room is still active.',410:'Daily study time used. Resets at midnight IST.',429:'Please wait a moment and retry.'}[r.statusCode]??'Service unavailable. Please retry.');
   if(identity!=owner)throw HubError('Account changed.');
   return jsonDecode(r.body);
  }
  Future<void> load()async{
   error=null;
+  if(isWebStudioUnconfigured){
+   data={};
+   plans=[];
+   catalog=[];
+   loaded=true;
+   changed();
+   return;
+  }
   try{
    if(demo){
     key='hub_test_2_${guest?"guest":FirebaseAuth.instance.currentUser?.uid}';
@@ -81,7 +99,7 @@ class Growth extends ChangeNotifier{
     }
     await save();
    }else{
-    if(useSupabaseHub){
+    if(_useSupabase){
      final Data account=await request('account');
      if(account['uid']!=owner)throw HubError('Sign in again.');
      data=account;

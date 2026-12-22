@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:xchangehub/screens/growth/dashboard.dart';
+import 'package:xchangehub/screens/growth/learn.dart';
 import 'package:xchangehub/screens/home/home_screen.dart';
 import 'package:xchangehub/services/growth.dart';
 import 'package:xchangehub/config/theme.dart';
@@ -85,5 +87,77 @@ void main() {
       expect((await copy.posts('Careers')).first['body'], 'Test question');
     },
     skip: !preview,
+  );
+
+  test(
+    'web without STUDIO_ORIGIN skips /api/handoff and marks loaded cleanly',
+    () async {
+      final h = Growth(false, isWebOverride: true, studioOriginOverride: '');
+      expect(h.isWebStudioUnconfigured, isTrue);
+
+      await h.load();
+      expect(h.loaded, isTrue);
+      expect(h.error, isNull);
+      expect(h.catalog, isEmpty);
+      await expectLater(h.request('handoff'), throwsA(isA<HubError>()));
+
+      final nativeHub = Growth(
+        false,
+        isWebOverride: false,
+        studioOriginOverride: '',
+      );
+      expect(nativeHub.isWebStudioUnconfigured, isFalse);
+
+      final configuredWebHub = Growth(
+        false,
+        isWebOverride: true,
+        studioOriginOverride: 'https://studio.example.com',
+      );
+      expect(configuredWebHub.isWebStudioUnconfigured, isFalse);
+    },
+  );
+
+  testWidgets(
+    'Dashboard and Learn show graceful Web fallback without STUDIO_ORIGIN',
+    (t) async {
+      final h = Growth(true, isWebOverride: true, studioOriginOverride: '');
+      await h.load();
+
+      int selectedTab = 0;
+      await t.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Dashboard(h, (i) => selectedTab = i),
+        ),
+      );
+      await t.pumpAndSettle();
+
+      expect(
+        find.text('Open Exchanges to start a WebRTC or Zoho room'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Time unavailable'), findsNothing);
+      expect(find.textContaining('tap to retry'), findsNothing);
+
+      await t.tap(find.text('Study Rooms'));
+      await t.pumpAndSettle();
+      expect(selectedTab, 1);
+
+      await t.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Learn(h),
+        ),
+      );
+      await t.pumpAndSettle();
+
+      expect(find.text('Learn with XChangeHub'), findsOneWidget);
+      expect(find.text('Available on Web'), findsOneWidget);
+      expect(find.textContaining('Tap to retry'), findsNothing);
+      expect(
+        find.textContaining('Could not refresh learning services'),
+        findsNothing,
+      );
+    },
   );
 }

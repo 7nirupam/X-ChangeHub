@@ -10,6 +10,9 @@ import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../services/growth.dart';
 import '../../services/studio.dart';
+import '../batch/browse_batches_screen.dart';
+import '../home/explore_screen.dart';
+import '../learning_request/browse_requests_screen.dart';
 import 'dashboard.dart';
 import 'room.dart';
 
@@ -74,6 +77,65 @@ class Learn extends StatelessWidget {
       listenable: h,
       builder: (c, _) {
         if (!h.loaded) return const Center(child: CircularProgressIndicator());
+        if (h.isWebStudioUnconfigured) {
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(18, 14, 18, 32),
+            children: [
+              StudioHero(
+                'WEB LEARNING HUB',
+                'Learn with XChangeHub',
+                'Start live WebRTC or Zoho Meeting skill exchanges, join group batches, or browse peer learning requests.',
+                action: 'Find a partner',
+                tap: () => peers(c, h),
+              ),
+              heading('Available on Web'),
+              StudioGrid([
+                (
+                  'Mini Group Activities',
+                  Icons.groups_rounded,
+                  mint,
+                  () => push(
+                    c,
+                    h.guest
+                        ? GuestPeers(h, circles: true)
+                        : const BrowseBatchesScreen(),
+                  ),
+                ),
+                (
+                  'Learning Board',
+                  Icons.forum_rounded,
+                  sky,
+                  () => push(
+                    c,
+                    h.guest
+                        ? GuestPeers(h)
+                        : const BrowseLearningRequestsScreen(),
+                  ),
+                ),
+                if (!h.guest)
+                  (
+                    'Explore skills',
+                    Icons.explore_rounded,
+                    peach,
+                    () => push(c, const ExploreScreen()),
+                  ),
+              ]),
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: const Color(0xffe6e7f3)),
+                ),
+                child: const Text(
+                  'Career Studio add-ons (AI Coach, workshops, and studio bookings) are disabled on this web build because STUDIO_ORIGIN is not configured. Core Firebase exchanges, WebRTC rooms, and Zoho Meetings remain active.',
+                  style: TextStyle(fontSize: 13, height: 1.4),
+                ),
+              ),
+            ],
+          );
+        }
         if (h.error != null)
           return Center(
             child: TextButton(

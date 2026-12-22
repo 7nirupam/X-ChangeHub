@@ -216,7 +216,9 @@ class Dashboard extends StatelessWidget {
                     ),
                   ),
                   subtitle: Text(
-                    h.premium
+                    h.isWebStudioUnconfigured
+                        ? 'Open Exchanges to start a WebRTC or Zoho room'
+                        : h.premium
                         ? 'Unlimited study time · HD'
                         : h.error != null
                         ? 'Time unavailable · tap to retry'
@@ -230,6 +232,10 @@ class Dashboard extends StatelessWidget {
                     color: Colors.white,
                   ),
                   onTap: () {
+                    if (h.isWebStudioUnconfigured) {
+                      select(1);
+                      return;
+                    }
                     if (h.error != null) {
                       h.load();
                       return;
@@ -284,8 +290,14 @@ class Dashboard extends StatelessWidget {
               const SizedBox(height: 14),
               FeaturePanel(
                 Scene.awards,
-                h.premium ? 'My learning plan' : 'Career studio',
-                'Practice, mentoring and workshops',
+                h.isWebStudioUnconfigured
+                    ? 'Learning hub'
+                    : h.premium
+                    ? 'My learning plan'
+                    : 'Career studio',
+                h.isWebStudioUnconfigured
+                    ? 'Peers, group batches & skill exchanges'
+                    : 'Practice, mentoring and workshops',
                 label: 'Open Learning hub',
                 onTap: () => select(2),
               ),
