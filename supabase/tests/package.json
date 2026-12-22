@@ -1,0 +1,6 @@
+{
+  "name": "xchangehub-schema-tests",
+  "private": true,
+  "scripts": {"test": "node schema.cjs"},
+  "devDependencies": {"@electric-sql/pglite": "0.6.3"}
+}

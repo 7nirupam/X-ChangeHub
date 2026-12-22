@@ -1,3 +1,4 @@
+import '../core/design_system/scenes.dart';
 import 'package:flutter/material.dart';
 import '../services/notification_service.dart';
 import '../config/theme.dart';
@@ -89,36 +90,29 @@ class NotificationsScreen extends StatelessWidget {
             return const Center(child: CircularProgressIndicator());
           }
 
-          if (!snapshot.hasData || snapshot.data!.isEmpty) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.notifications_off_outlined,
-                    size: 80,
-                    color: Colors.grey.shade400,
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'No notifications yet',
-                    style: TextStyle(
-                      fontSize: 18,
-                      color: Colors.grey.shade600,
-                    ),
-                  ),
-                ],
-              ),
+          if (snapshot.hasError)
+            return const SceneEmpty(
+              Scene.peers,
+              'Inbox unavailable',
+              'Check your connection and reopen your inbox.',
             );
-          }
-
+          if (!snapshot.hasData || snapshot.data!.isEmpty)
+            return const SceneEmpty(
+              Scene.peers,
+              'No notifications yet',
+              'New requests and updates will appear here.',
+            );
           return ListView.separated(
             padding: const EdgeInsets.all(16),
             itemCount: snapshot.data!.length,
-            separatorBuilder: (context, index) => const Divider(),
+            separatorBuilder: (context, index) => const SizedBox(height: 10),
             itemBuilder: (context, index) {
               final notification = snapshot.data![index];
-              return _buildNotificationCard(context, notification, notificationService);
+              return _buildNotificationCard(
+                context,
+                notification,
+                notificationService,
+              );
             },
           );
         },
@@ -167,9 +161,9 @@ class NotificationsScreen extends StatelessWidget {
       ),
       onDismissed: (direction) {
         notificationService.deleteNotification(notification.id);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Notification deleted')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Notification deleted')));
       },
       child: InkWell(
         onTap: () async {
@@ -180,10 +174,8 @@ class NotificationsScreen extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: notification.isRead
-                ? Colors.transparent
-                : AppTheme.primaryColor.withOpacity(0.05),
-            borderRadius: BorderRadius.circular(12),
+            color: notification.isRead ? Colors.white : const Color(0xffeae6ff),
+            borderRadius: BorderRadius.circular(20),
             border: Border.all(
               color: notification.isRead
                   ? Colors.grey.shade200

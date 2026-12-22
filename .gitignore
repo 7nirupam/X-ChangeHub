@@ -1,3 +1,20 @@
+node_modules/
+.env
+*.db*
+# Local platform configuration and test evidence
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+**/serviceAccount*.json
+**/firebase-adminsdk*.json
+**/key.properties
+**/local.properties
+**/node_modules/
+**/staging.google-services.json
+**/google-services.staging.json
+**/GoogleService-Info.staging.plist
 # Miscellaneous
 *.class
 *.log
@@ -43,3 +60,23 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+.vercel
+
+# Environment, Secrets & Credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+zoho_tokens.json
+zoho_*.json
+ZOHO_CLIENT_ID*
+ZOHO_CLIENT_SECRET*
+ZOHO_REFRESH_TOKEN*
+*.secret
+*.secret.*
+*credentials*.json
+*secrets*.json
+serviceAccountKey.json
+service-account*.json
+*-firebase-adminsdk-*.json

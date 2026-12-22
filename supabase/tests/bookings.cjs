@@ -1,0 +1,55 @@
+const assert = require("node:assert/strict");
+module.exports = async ({db,staff,a,b,c,inbox,first,post}) => {
+  const value = async (expr,...args) => (await db.query("select "+expr+" as result",args)).rows[0].result;
+  await db.exec("begin");
+  try {
+    const add = async (title,capacity=2) => {
+      await staff({action:"save",kind:"Workshop",bookable:true,title,details:"Session",capacity,amount_paise:50000,starts_at:new Date(Date.now()+600000).toISOString(),published:true});
+      return (await value("session_catalog($1)",a)).find(l=>l.title===title).id;
+    };
+    const id=await add("Cloud");
+    const reserve=(u,item=id,amount=50000,enabled=true)=>value("start_purchase($1,$2,false,$3,$4)",u,item,amount,enabled);
+    const access=u=>value("session_access($1,$2,'event')",u,id);
+    assert.equal((await access(a)).host,true);
+    assert.equal(await access(b),null);
+    assert.equal((await reserve(c,id,0,false)).state,"booked");
+    assert.equal((await reserve(c)).state,"booked");
+    assert.equal((await access(c)).host,false);
+    assert.equal(await value("count(*)::int from payments where user_id=$1",c),0);
+    assert.equal((await reserve(b,id,0)).state,"unavailable");
+    assert.equal((await reserve(b,id,50000,false)).state,"unavailable");
+    const order=await reserve(b);
+    assert.equal(order.state,"create");
+    assert.equal((await reserve(b)).state,"waiting");
+    assert.equal(await access(b),null);
+    const attach=(receipt,key)=>db.query("update payments set provider_order=$1 where id=$2",[key,receipt]);
+    await attach(order.id,"order_A");
+    assert.equal((await reserve(b)).order,"order_A");
+    const finish=(receipt,key,payment,amount=50000)=>value("finish_purchase($1,$2,$3,$4,$5)",b,receipt,key,payment,amount);
+    for(let i=0;i<2;i++)assert.equal((await finish(order.id,"order_A","pay_A")).state,"captured");
+    assert.equal((await access(b)).host,false);
+    const full=await add("One",1);
+    assert.equal((await reserve(c,full)).state,"booked");
+    assert.equal((await reserve(b,full)).state,"full");
+    const late=await reserve(b,await add("Late"));
+    await attach(late.id,"order_L");
+    await db.query("update payments set hold_until=now() where id=$1",[late.id]);
+    assert.equal((await finish(late.id,"order_L","pay_L")).state,"review");
+    const plan=await value("start_purchase($1,'premium',true,49900,true)",b);
+    await attach(plan.id,"order_P");
+    assert.equal((await finish(plan.id,"order_P","pay_P",49900)).state,"captured");
+    const expiry=()=>value("expires_at::text from subscriptions where user_id=$1",b);
+    const initial=await expiry();
+    await finish(plan.id,"order_P","pay_P",49900);
+    assert.equal(await expiry(),initial);
+    const flag={action:"flagPost",id:first.id,message:"Spam"};
+    assert.ok((await inbox(b,flag)).received);
+    assert.ok((await inbox(b,flag)).received);
+    const tickets=(await staff({action:"dashboard",section:"tickets",query:"Spam"})).tickets;
+    assert.equal(tickets.length,1);
+    await staff({action:"reply",id:tickets[0].id,reply:"Removed",status:"Resolved",hidePost:true});
+    assert.ok(!(await inbox(c,post)).some(p=>p.id===first.id));
+    assert.ok((await inbox(b,{...post,id:first.id})).missing);
+    console.log("PASS billing, reservation, room authorization, moderation");
+  } finally {await db.exec("rollback");}
+};

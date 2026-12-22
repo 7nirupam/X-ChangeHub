@@ -1,0 +1,17 @@
+services:
+  hub:
+    build: .
+    restart: unless-stopped
+    ports: ["127.0.0.1:8080:8080"]
+    env_file: studio/.env
+    environment:
+      NODE_ENV: production
+      DEMO: "0"
+      PORT: "8080"
+      DB_FILE: /data/studio.db
+      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/firebase.json
+    volumes:
+      - studio:/data
+      - /etc/xchangehub/firebase.json:/run/secrets/firebase.json:ro
+volumes:
+  studio:

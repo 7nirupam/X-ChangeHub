@@ -1,0 +1,47 @@
+const assert=require('node:assert/strict');
+module.exports=async(db,b,c)=>{
+ const value=async(sql,...args)=>(await db.query('select '+sql+' as result',args)).rows[0].result;
+ const day=(id,op)=>value('learning_day($1,$2)',id,op);
+ const call=(cmd,id=b)=>value('coach_session($1,$2)',id,cmd);
+ assert.equal((await day(c,null)).points,25);
+ assert.equal((await day(c,'visit')).points,26);
+ assert.equal((await day(c,'visit')).points,26);
+ assert.equal((await day(c,'quiz')).points,31);
+ assert.equal((await day(c,'exchange')).points,46);
+ assert.equal((await day(b,null)).points,0);
+ await db.exec("reset role");
+ await db.query("insert into learning_awards(member,day,source,points) select $1,(now() at time zone 'Asia/Kolkata')::date-n,'visit',1 from unnest(array[1,2,4]) n",[b]);
+ await db.exec("set role service_role");
+ assert.equal((await day(b,'visit')).streak,3);
+ assert.equal((await call({op:'view'},c)).denied,true);
+ assert.equal((await call({op:'view'})).needsPlan,true);
+ await db.query("insert into career_paths(user_id,payload) values ($1,$2)",[b,{profile:{goal:"AWS"}}]);
+ const begin=await call({op:'begin',kind:'lesson'});
+ assert.ok(begin.lease);
+ assert.ok((await call({op:'begin',kind:'chat'})).limited);
+ const item={question:'pick',choices:['A','B','C','D'],answer:0,why:'reason'};
+ const s=await call({op:'save',kind:'lesson',lease:begin.lease,output:{quiz:[item,item,item]}});
+ assert.ok(!('answer' in s.lesson.quiz[0]));
+ assert.ok((await call({op:'begin',kind:'review'})).stale);
+ const grade={op:'grade',revision:s.revision,answers:[1,1,1]};
+ const retry=await call(grade);
+ assert.equal(retry.lesson.score,0);
+ assert.ok((await call(grade)).stale);
+ const pass=await call({...grade,revision:retry.revision,answers:[0,1,0]});
+ assert.equal(pass.lesson.passed,true);
+ const start=await call({op:'begin',kind:'review'});
+ const save={op:'save',kind:'review',lease:start.lease,text:'Evidence',output:{pass:true,feedback:'done',next:'go'}};
+ assert.equal((await call(save)).stage,1);
+ assert.ok((await call(save)).stale);
+ assert.equal((await day(b,null)).points,14);
+ for(let i=0;i<13;i++){
+   const j=await call({op:'begin',kind:'chat'});
+   await call({op:'cancel',lease:j.lease});
+ }
+ assert.ok((await call({op:'begin',kind:'chat'})).limited);
+ await db.exec('reset role; set role authenticated');
+ await assert.rejects(call({op:'view'}),/permission denied/);
+ await assert.rejects(day(c,'lesson'),/permission denied/);
+ await db.exec('reset role;set role service_role');
+ console.log('PASS rewards, isolation, assessment, advancement and quota');
+};

@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+    <key>FirebaseCrashlyticsCollectionEnabled</key><false/>
+    <key>firebase_performance_collection_enabled</key><false/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
@@ -45,5 +47,9 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>XchangeHub requires camera access for real-time video learning sessions.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>XchangeHub requires microphone access for real-time video learning sessions.</string>
 </dict>
 </plist>

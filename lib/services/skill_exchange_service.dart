@@ -1,3 +1,8 @@
+import 'dart:async';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'growth.dart' show learningEndpoint;
+import 'completion_rewards.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:uuid/uuid.dart';
@@ -13,6 +18,17 @@ class SkillExchangeService {
   final UserService _userService = UserService();
   final NotificationService _notificationService = NotificationService();
   final Uuid _uuid = const Uuid();
+
+  Future<void> _alert(String exchange,String uid) async {
+    try{
+      final user=_auth.currentUser;
+      if(user==null||user.uid!=uid)return;
+      final token=await user.getIdToken();
+      await http.post(learningEndpoint.replace(path:'/functions/v1/mobile-push'),
+        headers:{'Authorization':'Bearer $token','Content-Type':'application/json'},
+        body:jsonEncode({'action':'exchange','id':exchange})).timeout(const Duration(seconds:20));
+    }catch(_){/* The in-app notice is already committed. */}
+  }
 
   // Create exchange request
   Future<SkillExchangeModel> createExchangeRequest({
@@ -51,7 +67,7 @@ class SkillExchangeService {
           .doc(exchange.id)
           .set(exchange.toMap());
 
-      // Send notification to teacher
+      unawaited(_alert(exchange.id,uid));
       await _notificationService.sendNewExchangeRequestNotification(
         teacherId: teacherId,
         learnerName: requester.fullName,
@@ -133,6 +149,7 @@ class SkillExchangeService {
     required String exchangeId,
     required DateTime scheduledTime,
     required int duration,
+    String? sessionType = 'xchangehub',
     String? meetingLink,
   }) async {
     try {
@@ -147,6 +164,7 @@ class SkillExchangeService {
         'status': ExchangeStatus.accepted.name,
         'scheduledTime': scheduledTime.toIso8601String(),
         'duration': duration,
+        'sessionType': sessionType ?? 'xchangehub',
         'meetingLink': meetingLink,
       });
 
@@ -213,50 +231,27 @@ class SkillExchangeService {
       
       final exchange = SkillExchangeModel.fromMap(exchangeDoc.data()!);
 
-      final updates = <String, dynamic>{
-        'completedAt': DateTime.now().toIso8601String(),
-      };
-
-      if (isRequester) {
-        updates['requesterRating'] = rating;
-        updates['requesterReview'] = review;
-        
-        // Update teacher's rating
-        await _userService.updateRating(exchange.teacherId, rating);
-        await _userService.addXP(exchange.teacherId, 50); // 50 XP for teaching
-      } else {
-        updates['teacherRating'] = rating;
-        updates['teacherReview'] = review;
-        
-        // Update requester's rating
-        await _userService.updateRating(exchange.requesterId, rating);
-        await _userService.addXP(exchange.requesterId, 30); // 30 XP for learning
-      }
-
-      // Mark as completed immediately (don't wait for both ratings)
-      updates['status'] = ExchangeStatus.completed.name;
-      
-      // Increment completed exchanges for both parties
-      await _userService.incrementCompletedExchanges(exchange.requesterId);
-      await _userService.incrementCompletedExchanges(exchange.teacherId);
-
-      // Add to portfolio for the person who completed
-      await _addToPortfolio(exchange, isRequester, rating, review);
-
-      await _firestore.collection('skill_exchanges').doc(exchangeId).update(updates);
+      final uid=_auth.currentUser?.uid;
+      if(uid==null||uid!=(isRequester?exchange.requesterId:exchange.teacherId))throw StateError('Participant mismatch');
+      final role=isRequester?'requester':'teacher';
+      await commitCompletion(store:_firestore,collection:'skill_exchanges',id:exchangeId,
+        recipient:isRequester?exchange.teacherId:exchange.requesterId,counterpart:uid,
+        rating:rating,xp:isRequester?50:30,
+        changes:{'completedAt':DateTime.now().toIso8601String(),'status':'completed',
+          '${role}Rating':rating,'${role}Review':review},
+        portfolio:_portfolio(exchange,isRequester,rating,review));
     } catch (e) {
       throw Exception('Failed to complete exchange: $e');
     }
   }
 
   // Add completed exchange to portfolio
-  Future<void> _addToPortfolio(
+  Map<String,dynamic> _portfolio(
     SkillExchangeModel exchange,
     bool isRequester,
     double rating,
     String? review,
-  ) async {
-    try {
+  ) {
       final uid = isRequester ? exchange.requesterId : exchange.teacherId;
       final skill = isRequester ? exchange.skillRequested : exchange.skillOffered;
       final otherParty = isRequester ? exchange.teacherName : exchange.requesterName;
@@ -280,13 +275,7 @@ class SkillExchangeService {
         },
       );
 
-      await _firestore
-          .collection('portfolio')
-          .doc(portfolioItem.id)
-          .set(portfolioItem.toMap());
-    } catch (e) {
-      throw Exception('Failed to add to portfolio: $e');
-    }
+    return portfolioItem.toMap();
   }
 
   // Cancel exchange
@@ -349,5 +338,19 @@ class SkillExchangeService {
               exchange.teacherId == uid || exchange.requesterId == uid)
           .toList();
     });
+  }
+
+  // Associate learning plan with exchange
+  Future<void> associateLearningPlan({
+    required String exchangeId,
+    required String learningPlanId,
+  }) async {
+    try {
+      await _firestore.collection('skill_exchanges').doc(exchangeId).update({
+        'learningPlanId': learningPlanId,
+      });
+    } catch (e) {
+      throw Exception('Failed to associate learning plan: $e');
+    }
   }
 }

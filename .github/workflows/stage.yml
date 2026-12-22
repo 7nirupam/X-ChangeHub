@@ -1,0 +1,51 @@
+name: Staging release
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        type: choice
+        required: true
+        options: [check, release, rollback]
+      previous_commit:
+        description: Full previously validated main commit for rollback
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: xchangehub-staging
+  cancel-in-progress: false
+jobs:
+  stage:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: staging
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.6.0
+      - name: Restore only a previously reviewed function tree
+        if: inputs.operation == 'rollback'
+        env:
+          PRIOR: ${{ inputs.previous_commit }}
+        run: |
+          [[ "$PRIOR" =~ ^[0-9a-f]{40}$ ]]
+          git merge-base --is-ancestor "$PRIOR" HEAD
+          git restore --source="$PRIOR" --worktree -- supabase/functions
+      - run: node --test scripts/*.test.mjs
+      - run: npm ci --ignore-scripts && npm test
+        working-directory: supabase/tests
+      - run: deno check --node-modules-dir=none functions/*/index.ts && deno test --node-modules-dir=none --allow-env tests
+        working-directory: supabase
+      - run: node scripts/staging-release.mjs "${{ inputs.operation }}"
+        env:
+          STAGE_SUPABASE_REF: ${{ vars.STAGE_SUPABASE_REF }}
+          STAGE_FIREBASE_PROJECT: ${{ vars.STAGE_FIREBASE_PROJECT }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.STAGE_ACCESS_TOKEN }}
