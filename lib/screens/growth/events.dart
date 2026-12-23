@@ -1,3 +1,5 @@
+import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
+import 'package:firebase_core/firebase_core.dart' show Firebase;
 import '../../core/design_system/scenes.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/supabase_profile.dart';
@@ -47,6 +49,85 @@ class Events extends StatefulWidget {
 
 class _EventsState extends State<Events> {
   List<Data>? rows;
+  bool presenter = false;
+  bool verifying = false;
+  Future<void> verify(bool send) async {
+    if (verifying) return;
+    setState(() => verifying = true);
+    try {
+      final auth = FirebaseAuth.instance;
+      await auth.currentUser!.reload();
+      final user = auth.currentUser!;
+      await user.getIdToken(true);
+      if (!user.emailVerified && send) await user.sendEmailVerification();
+      if (!mounted) return;
+      if (user.emailVerified) {
+        await load();
+      } else {
+        notice(
+          context,
+          send
+              ? 'Check your inbox, then tap Refresh access.'
+              : 'Open the verification link first.',
+        );
+      }
+    } catch (_) {
+      if (mounted)
+        notice(context, 'Could not verify your account. Try again shortly.');
+    } finally {
+      if (mounted) setState(() => verifying = false);
+    }
+  }
+
+  List<Data> get hosted => (rows ?? <Data>[])
+      .where(
+        (e) => e['host'] == true && (e['state'] ?? 'published') == 'published',
+      )
+      .toList();
+  Future<void> pickStream() async {
+    await load();
+    if (!mounted) return;
+    if (error != null) {
+      notice(context, error!);
+      return;
+    }
+    if (kIsWeb) {
+      notice(context, 'Open the Android app to stream.');
+      return;
+    }
+    final available = hosted.where((e) => e['live'] == true).toList();
+    if (available.length == 1) {
+      await join(available.first);
+      return;
+    }
+    if (available.isEmpty) {
+      notice(
+        context,
+        hosted.isEmpty
+            ? 'No scheduled broadcasts. An admin must publish a virtual or hybrid event first.'
+            : 'Streaming opens at ${DateFormat.yMMMd().add_jm().format(DateTime.parse(hosted.first["starts"]).toLocal())} local time.',
+      );
+      return;
+    }
+    final selected = await showModalBottomSheet<Data>(
+      context: context,
+      builder: (c) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            for (final e in available)
+              ListTile(
+                leading: const Icon(Icons.live_tv),
+                title: Text(e['title']),
+                onTap: () => Navigator.pop(c, e),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (mounted && selected != null) await join(selected);
+  }
+
   String? error;
   bool busy = false;
   Timer? timer;
@@ -92,11 +173,16 @@ class _EventsState extends State<Events> {
       if (mounted)
         setState(() {
           rows = List<Data>.from(data['items']);
+          presenter = data['presenter'] == true;
           error = null;
         });
-    } catch (_) {
+    } catch (e) {
       if (mounted)
-        setState(() => error = 'Events unavailable. Sign in and retry.');
+        setState(
+          () => error = e is HubError
+              ? e.message
+              : 'Could not load events. Tap to retry.',
+        );
     } finally {
       busy = false;
     }
@@ -354,13 +440,15 @@ class _EventsState extends State<Events> {
                         ),
                   ],
                 ),
-              if (host || attending == 'Virtual')
+              if (host)
+                Text(
+                  live
+                      ? 'You’re presenting · Use Start streaming below.'
+                      : 'Presenter · Streaming opens at the scheduled start.',
+                ),
+              if (!host && attending == 'Virtual')
                 if (!live)
-                  Text(
-                    host
-                        ? 'Presenter access opens at the start time.'
-                        : 'Your stream opens at the start time.',
-                  )
+                  const Text('Your stream opens at the start time.')
                 else if (kIsWeb)
                   const Text(
                     'RSVP saved. Open Mini Group Activities in the mobile app for live video.',
@@ -368,8 +456,8 @@ class _EventsState extends State<Events> {
                 else
                   FilledButton.icon(
                     onPressed: () => join(e),
-                    icon: Icon(host ? Icons.videocam : Icons.play_arrow),
-                    label: Text(host ? 'Start streaming' : 'Join stream'),
+                    icon: const Icon(Icons.play_arrow),
+                    label: const Text('Join stream'),
                   ),
               Wrap(
                 children: [
@@ -412,6 +500,18 @@ class _EventsState extends State<Events> {
       title: const Text('Group events'),
       actions: [IconButton(onPressed: load, icon: const Icon(Icons.refresh))],
     ),
+    bottomNavigationBar: presenter || hosted.isNotEmpty
+        ? SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
+              child: FilledButton.icon(
+                onPressed: pickStream,
+                icon: const Icon(Icons.sensors),
+                label: const Text('Start streaming'),
+              ),
+            ),
+          )
+        : null,
     body: RefreshIndicator(
       onRefresh: load,
       child: ListView(
@@ -445,6 +545,32 @@ class _EventsState extends State<Events> {
                   load();
                 }
               },
+            ),
+          if (Firebase.apps.isNotEmpty &&
+              FirebaseAuth.instance.currentUser?.emailVerified == false)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  children: [
+                    const Text(
+                      'Invited to present? Verify your account email to unlock speaker access.',
+                    ),
+                    Wrap(
+                      children: [
+                        TextButton(
+                          onPressed: verifying ? null : () => verify(true),
+                          child: const Text('Send verification email'),
+                        ),
+                        TextButton(
+                          onPressed: verifying ? null : () => verify(false),
+                          child: const Text('Refresh access'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
             ),
           if (error != null)
             TextButton(onPressed: load, child: Text(error!))
@@ -487,6 +613,7 @@ class _Schedule extends State<ScheduleEvent> {
   int minutes = 60;
   bool busy = false;
   DateTime? start;
+  bool immediate = false;
   @override
   void dispose() {
     for (final t in [title, details, venue, presenter]) {
@@ -496,14 +623,26 @@ class _Schedule extends State<ScheduleEvent> {
   }
 
   Future<void> publish() async {
-    if (start == null ||
-        !start!.isAfter(DateTime.now()) ||
-        title.text.trim().isEmpty ||
-        details.text.trim().isEmpty ||
-        (mode != 'Virtual' && venue.text.trim().isEmpty)) {
+    if (title.text.trim().isEmpty) {
+      notice(context, 'Enter an event name.');
+      return;
+    }
+    if (details.text.trim().isEmpty) {
+      notice(context, 'Add a description under About this event.');
+      return;
+    }
+    if (mode != 'Virtual' && venue.text.trim().isEmpty) {
+      notice(context, 'Enter a venue for $mode attendance.');
+      return;
+    }
+    if (!immediate && start == null) {
+      notice(context, 'Choose a date and time or select Start now.');
+      return;
+    }
+    if (!immediate && !start!.isAfter(DateTime.now())) {
       notice(
         context,
-        'Add a title, details, future time and any required venue.',
+        'That time has passed. Choose a later time or Start now.',
       );
       return;
     }
@@ -518,7 +657,11 @@ class _Schedule extends State<ScheduleEvent> {
     if (await showDialog<bool>(
               context: context,
               builder: (c) => AlertDialog(
-                title: Text('Publish to $audience?'),
+                title: Text(
+                  immediate
+                      ? 'Start now for $audience?'
+                      : 'Publish to $audience?',
+                ),
                 content: Text(
                   audience == 'All'
                       ? 'All members can RSVP. Notify all registered devices now?'
@@ -539,9 +682,19 @@ class _Schedule extends State<ScheduleEvent> {
             true ||
         !mounted)
       return;
+    final when = immediate ? DateTime.now() : start!;
+    if (!immediate && !when.isAfter(DateTime.now())) {
+      notice(
+        context,
+        'That time has passed. Select Start now or a later time.',
+      );
+      return;
+    }
     setState(() => busy = true);
     try {
       await eventCall(context, 'publish', {
+        'immediate': immediate,
+        'minutes': minutes,
         'id': id,
         'title': title.text.trim(),
         'details': details.text.trim(),
@@ -549,11 +702,8 @@ class _Schedule extends State<ScheduleEvent> {
         'mode': mode,
         'audience': audience,
         'kind': kind,
-        'starts': start!.toUtc().toIso8601String(),
-        'ends': start!
-            .add(Duration(minutes: minutes))
-            .toUtc()
-            .toIso8601String(),
+        'starts': when.toUtc().toIso8601String(),
+        'ends': when.add(Duration(minutes: minutes)).toUtc().toIso8601String(),
         'presenter': mode == 'In person' ? '' : presenter.text.trim(),
       });
       if (!mounted) return;
@@ -563,12 +713,14 @@ class _Schedule extends State<ScheduleEvent> {
       } else {
         Navigator.pop(context, true);
       }
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
         setState(() => busy = false);
         notice(
           context,
-          'Could not confirm publication. Retry here to avoid duplicates.',
+          e is HubError
+              ? e.message
+              : 'Could not confirm publication. Retry here to avoid duplicates.',
         );
       }
     }
@@ -650,37 +802,50 @@ class _Schedule extends State<ScheduleEvent> {
                 helperText: 'The member must verify this address.',
               ),
             ),
-          ListTile(
-            leading: const Icon(Icons.calendar_month),
-            title: Text(
-              start == null
-                  ? 'Choose date and time'
-                  : DateFormat.yMMMd().add_jm().format(start!),
-            ),
-            onTap: () async {
-              final now = DateTime.now();
-              final date = await showDatePicker(
-                context: c,
-                firstDate: now,
-                lastDate: now.add(const Duration(days: 730)),
-              );
-              if (!c.mounted || date == null) return;
-              final time = await showTimePicker(
-                context: c,
-                initialTime: TimeOfDay.now(),
-              );
-              if (mounted && time != null)
-                setState(
-                  () => start = DateTime(
-                    date.year,
-                    date.month,
-                    date.day,
-                    time.hour,
-                    time.minute,
-                  ),
-                );
-            },
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Start now'),
+            subtitle: const Text('Use server time when you publish.'),
+            value: immediate,
+            onChanged: (v) => setState(() => immediate = v),
           ),
+          if (!immediate)
+            ListTile(
+              subtitle: Text('Local time · ${DateTime.now().timeZoneName}'),
+              leading: const Icon(Icons.calendar_month),
+              title: Text(
+                start == null
+                    ? 'Choose date and time'
+                    : DateFormat.yMMMd().add_jm().format(start!),
+              ),
+              onTap: () async {
+                final now = DateTime.now();
+                final suggested = start?.isAfter(now) == true
+                    ? start!
+                    : now.add(const Duration(minutes: 15));
+                final date = await showDatePicker(
+                  initialDate: suggested,
+                  context: c,
+                  firstDate: now,
+                  lastDate: now.add(const Duration(days: 730)),
+                );
+                if (!c.mounted || date == null) return;
+                final time = await showTimePicker(
+                  context: c,
+                  initialTime: TimeOfDay.fromDateTime(suggested),
+                );
+                if (mounted && time != null)
+                  setState(
+                    () => start = DateTime(
+                      date.year,
+                      date.month,
+                      date.day,
+                      time.hour,
+                      time.minute,
+                    ),
+                  );
+              },
+            ),
           choices(
             'Duration (minutes)',
             ['30', '60', '90', '120', '180', '240'],

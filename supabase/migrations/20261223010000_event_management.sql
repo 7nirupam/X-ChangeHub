@@ -43,7 +43,7 @@ begin
    where (op='manage' or (g.state='published' and er.kind is distinct from 'removed')) and g.ends>now() and (item is null or g.id=item)
     and (op='manage' or (addr<>'' and er.kind in ('speaker','moderator','muted')) or g.audience='All' or paid or allowed or (addr<>'' and addr=g.presenter) or g.creator=actor)
    order by g.starts limit 100) v;
-  return jsonb_build_object('items',result);
+  return jsonb_build_object('items',result,'presenter',allowed);
  end if;
  if op in ('cancel','delete','unpublish','republish','role') then
   select * into e from public.group_events where id=item for update;

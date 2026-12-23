@@ -63,6 +63,7 @@ class Growth extends ChangeNotifier{
   if(viaHub && (access==null||identity!=owner))throw HubError('Please sign in again.');
   final r=await http.post(viaHub?learningEndpoint:base.replace(path:'/api/$endpoint'),headers:{'Authorization':'Bearer $access','Content-Type':'application/json'},body:jsonEncode(viaHub?mobileRequest(endpoint,body):body)).timeout(const Duration(seconds:50));
   if(endpoint=='groupEvent' && ['list','manage'].contains(body['op']) && r.statusCode==409) throw MissingEventProfile();
+  if(endpoint=='groupEvent' && r.statusCode!=200)throw HubError(const {400:'Check the event details and local start time.',401:'Your session expired. Sign in again.',403:'Check your verified email and event permissions.',404:'Event ended or no longer published.',409:'Event or profile changed. Refresh and retry.',423:'Account access is suspended.',429:'Wait a moment and retry.'}[r.statusCode]??'Event service unavailable. Tap to retry.');
   if(r.statusCode!=200)throw HubError(const {401:'Sign in again to continue.',403:'Access restricted. Check your plan and verified email.',409:'Seat unavailable or another room is still active.',410:'Daily study time used. Resets at midnight IST.',429:'Please wait a moment and retry.'}[r.statusCode]??'Service unavailable. Please retry.');
   if(identity!=owner)throw HubError('Account changed.');
   return jsonDecode(r.body);
