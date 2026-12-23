@@ -12,7 +12,8 @@ class SessionCheckout {
   static String describe(String? state) => switch (state) {
     'active' => 'Premium is already active.',
     'booked' => 'Your seat is confirmed. No payment was required.',
-    'captured' => 'Test payment confirmed. Your access is ready.',
+    'sandbox' ||
+    'captured' => 'Test payment verified. Your real membership is unchanged.',
     'full' => 'All seats are taken. No payment was started.',
     'review' =>
       'Payment needs review. Keep the reference in Payment history and do not pay again.',
@@ -24,7 +25,10 @@ class SessionCheckout {
   };
 
   static Future<String> start(Growth h, Data product, int quote) async {
-    if (quote > 0 && !canCharge(h.data, plan: product['days'] != null))
+    if (!isPremiumPlan(product) ||
+        quote != premiumPaise ||
+        h.premium ||
+        !canCharge(h.data, plan: true))
       return describe('unavailable');
     if (_busy) return 'A checkout is already in progress.';
     _busy = true;
@@ -36,8 +40,12 @@ class SessionCheckout {
         'plan': product['days'] != null,
         'quoted': quote,
       });
+      if (owner == null || h.closed || h.owner != owner)
+        return 'Account changed.';
       if (order['state'] != 'checkout') return describe(order['state']);
-      if (quote <= 0 ||
+      if (order['order'] is! String ||
+          !RegExp(r'^order_[a-zA-Z0-9]+$').hasMatch(order['order']) ||
+          order['id'] is! String ||
           order['amount'] != quote ||
           !(order['key'] as String).startsWith('rzp_test_') ||
           h.data['testCheckout'] != true)

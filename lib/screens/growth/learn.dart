@@ -1,3 +1,6 @@
+import 'challenges.dart';
+import 'task_help.dart';
+import '../../services/studio.dart';
 import 'studio_art.dart';
 import 'dart:convert';
 import 'package:crypto/crypto.dart';
@@ -9,7 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../services/growth.dart';
-import '../../services/studio.dart';
+import '../../services/session_checkout.dart';
 import 'dashboard.dart';
 import 'room.dart';
 
@@ -17,11 +20,18 @@ String price(Data item) =>
     '₹${NumberFormat('#,##0.##', 'en_IN').format(item['amount'] / 100)}';
 Future<void> buy(BuildContext c, Growth h, Data product) async {
   final plan = product['days'] != null;
+  if (!h.demo &&
+      plan &&
+      (!isPremiumPlan(product) ||
+          !SessionCheckout.canCharge(h.data, plan: true))) {
+    message(c, 'Premium purchases are closed during the free pilot.');
+    return;
+  }
   final confirmed = await showModalBottomSheet<bool>(
     context: c,
     showDragHandle: true,
     builder: (d) => SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(22, 0, 22, 22),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -30,14 +40,27 @@ Future<void> buy(BuildContext c, Growth h, Data product) async {
             heading(product['title']),
             Text(
               plan
-                  ? 'Prepaid access for ${product["days"]} days. No automatic renewal. Mentor bookings and event tickets cost extra.'
+                  ? 'Prepaid access for ${product["days"]} days. No automatic renewal.'
                   : 'One booking · ${product["details"]}',
             ),
             const SizedBox(height: 14),
+            if (plan) ...[
+              const Wrap(
+                spacing: 8,
+                children: [
+                  Chip(label: Text('UPI')),
+                  Chip(label: Text('Cards')),
+                  Chip(label: Text('Net banking')),
+                ],
+              ),
+              const Text('Available methods depend on Razorpay Checkout.'),
+            ],
             Text(
               h.demo
                   ? 'Test payment only. No money will be charged.'
-                  : 'Complete Razorpay checkout and return here. Access starts after confirmation.',
+                  : plan
+                  ? 'Admin test only. No real charge or membership change.'
+                  : 'Review the booking before continuing.',
             ),
             const SizedBox(height: 16),
             FilledButton(
@@ -53,7 +76,12 @@ Future<void> buy(BuildContext c, Growth h, Data product) async {
   );
   if (confirmed != true || !c.mounted) return;
   if (!h.demo) {
-    await openStudio(c, 'checkout', product['id']);
+    if (!plan) {
+      await openStudio(c, 'checkout', product['id']);
+      return;
+    }
+    final result = await SessionCheckout.start(h, product, premiumPaise);
+    if (c.mounted) message(c, result);
     return;
   }
   await h.simulate(product['id']);
@@ -130,13 +158,35 @@ class Learn extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
               ],
-              if (h.demo && !h.premium)
-                for (final plan in h.plans)
-                  FilledButton(
-                    onPressed: () => buy(c, h, plan),
-                    child: Text('${plan["title"]} · ${price(plan)}'),
+              if (!h.premium && (h.demo || !h.guest)) ...[
+                if (!h.demo)
+                  const ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(Icons.workspace_premium_rounded),
+                    title: Text('Premium · ₹299 for 30 days'),
+                    subtitle: Text(
+                      'Guided missions, AI mentoring and unlimited study time. No auto-renewal.',
+                    ),
                   ),
+                if (!h.demo &&
+                    (!SessionCheckout.canCharge(h.data, plan: true) ||
+                        !h.plans.any(isPremiumPlan)))
+                  const Text('Purchases are closed during the free pilot.')
+                else
+                  for (final plan in h.plans.where(isPremiumPlan).take(1))
+                    FilledButton(
+                      onPressed: () => buy(c, h, plan),
+                      child: Text('${plan["title"]} · ${price(plan)}'),
+                    ),
+              ],
               StudioGrid([
+                if (!h.demo && useSupabaseHub)
+                  (
+                    'Skill challenges',
+                    Icons.extension_rounded,
+                    mint,
+                    () => push(c, Challenges(h)),
+                  ),
                 if (h.data['daily'] is Data)
                   (
                     'Daily quiz',
@@ -672,11 +722,19 @@ class _RoadmapState extends State<Roadmap> {
                     color: done.contains('$week.${e.key}') ? midnight : null,
                   ),
                 ),
-                subtitle: Text(
-                  tasks[e.key],
-                  style: TextStyle(
-                    color: done.contains('$week.${e.key}') ? midnight : null,
-                  ),
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      tasks[e.key],
+                      style: TextStyle(
+                        color: done.contains('$week.${e.key}')
+                            ? midnight
+                            : null,
+                      ),
+                    ),
+                    TaskHelp(h, tasks[e.key]),
+                  ],
                 ),
                 onChanged: prefs == null
                     ? null

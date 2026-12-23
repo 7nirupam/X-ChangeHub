@@ -1,3 +1,4 @@
+import { groupEvent } from "../_shared/group_events.ts";
 import { observe, service } from "../_shared/operations.ts";
 import { mentor, quiz, rewards } from "../_shared/coach.ts";
 import { enabled, isolated, purchase } from "../_shared/payments.ts";
@@ -181,6 +182,20 @@ export function quality(body: Record<string, unknown>) {
 export async function handler(req: Request) {
   const start = performance.now();
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
+  if (req.method === "GET") {
+    const id = new URL(req.url).searchParams.get("event");
+    if (!id || !/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id)) {
+      return reply(400);
+    }
+    try {
+      const [event] = await api(
+        "/rest/v1/group_events?select=title,starts,mode,kind&state=eq.published&audience=eq.All&ends=gt.now&id=eq." + id,
+      );
+      return event ? reply(200, event) : reply(404);
+    } catch {
+      return reply(503);
+    }
+  }
   if (req.method !== "POST") return reply(405);
   const session = await identity(req);
   if (!session) return reply(401);
@@ -204,6 +219,7 @@ export async function handler(req: Request) {
       const own = (table: string, extra = "") =>
         api("/rest/v1/" + table + "?user_id=eq." + user + extra);
       if (await suspension(user)) return reply(423);
+      if (body.action === "groupEvent") return await groupEvent(user, session, body);
       if (body.action === "callQuality") {
         const stats = quality(body);
         if (!stats) return reply(400);

@@ -1,3 +1,4 @@
+import 'task_help.dart';
 import 'studio_art.dart';
 import 'dart:convert';
 import 'package:crypto/crypto.dart';
@@ -193,6 +194,7 @@ class _DailyQuizState extends State<DailyQuiz> {
           ),
           _space,
           Text(d['question'], style: _bold),
+          if (!won) TaskHelp(widget.h, d['question']),
           _space,
           for (int i = 0; i < 4; i++)
             AnswerCard(
@@ -786,6 +788,14 @@ class _CoachState extends State<CareerCoach> {
                     '${i + 1}. ${lesson["quiz"][i]["question"]}',
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
+                  TaskHelp(
+                    widget.h,
+                    lesson['quiz'][i]['question'],
+                    onBalance: (n) {
+                      if (mounted)
+                        setState(() => state = {...?state, 'remaining': n});
+                    },
+                  ),
                   if (lesson['passed'] != true)
                     for (int j = 0; j < 4; j++)
                       AnswerCard(
@@ -839,6 +849,14 @@ class _CoachState extends State<CareerCoach> {
                 else ...[
                   const Text('Your assignment', style: _bold),
                   SelectableText(lesson['challenge']),
+                  TaskHelp(
+                    widget.h,
+                    lesson['challenge'],
+                    onBalance: (n) {
+                      if (mounted)
+                        setState(() => state = {...?state, 'remaining': n});
+                    },
+                  ),
                   _space,
                   Text('Review criteria · ${lesson["rubric"]}'),
                   _space,

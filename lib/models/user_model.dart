@@ -1,4 +1,14 @@
+import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
+
 class UserModel {
+  static DateTime readDate(dynamic value) {
+    if (value is DateTime) return value;
+    if (value is int) return DateTime.fromMillisecondsSinceEpoch(value);
+    if (value is Timestamp) return value.toDate();
+    return DateTime.tryParse(value?.toString() ?? '') ??
+        DateTime.fromMillisecondsSinceEpoch(0);
+  }
+
   final String uid;
   final String email;
   final String fullName;
@@ -17,7 +27,7 @@ class UserModel {
   final DateTime createdAt;
   final DateTime lastActive;
   final bool isVerified;
-  
+
   UserModel({
     required this.uid,
     required this.email,
@@ -79,8 +89,8 @@ class UserModel {
       totalRatings: map['totalRatings'] ?? 0,
       completedExchanges: map['completedExchanges'] ?? 0,
       completedProjects: map['completedProjects'] ?? 0,
-      createdAt: DateTime.parse(map['createdAt']),
-      lastActive: DateTime.parse(map['lastActive']),
+      createdAt: readDate(map['createdAt']),
+      lastActive: readDate(map['lastActive']),
       isVerified: map['isVerified'] ?? false,
     );
   }

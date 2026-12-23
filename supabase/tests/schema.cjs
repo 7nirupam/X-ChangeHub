@@ -6,7 +6,7 @@ const db=new PGlite();
 const exec=sql=>db.exec(sql);
 const scalar=async sql=>Object.values((await db.query(sql)).rows[0])[0];
 await exec(`create role anon;create role authenticated;create role service_role bypassrls;
- create schema auth;create table auth.users(id uuid primary key);
+ create schema auth;create table auth.users(id uuid primary key,email text);
  create function auth.uid() returns uuid language sql as $$select current_setting('test.uid')::uuid$$;
  grant usage on schema auth to authenticated;`);
 for(const f of fs.readdirSync(__dirname+'/../migrations').sort())
@@ -19,6 +19,7 @@ for(const f of fs.readdirSync(__dirname+'/../migrations').sort())
    await exec(job[1]);
  }else await exec(sql);
  }
+assert.equal(await scalar("select amount_paise from plans where id='premium' and days=30"),29900);
 const [a,b,c,x,y]=[1,2,3,4,5].map(i=>'00000000-0000-4000-8000-00000000000'+i);
 await exec(`insert into auth.users values ('${a}'),('${b}'),('${c}');
 set role service_role;
@@ -29,6 +30,7 @@ insert into chats values ('${x}');
 insert into chat_members values ('${x}','${a}');
 insert into messages(chat_id,sender_id,body) values ('${x}','${a}','hello');
 insert into subscriptions values ('${b}',now()+interval '1 day');`);
+await require('./group_events.cjs')(db,a,b,c,x,y);
 await require('./mission_progress.cjs')(db,b,c);
 const grant=(user,id=x)=>scalar(`select reserve_video('${user}','exchange','${id}')`);
 assert.equal((await grant(c)).status,403);

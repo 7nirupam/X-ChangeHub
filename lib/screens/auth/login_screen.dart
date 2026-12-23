@@ -1,3 +1,9 @@
+import 'reset_dialog.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:intl/intl.dart';
+import '../../services/growth.dart' show learningEndpoint;
+import '../growth/events.dart' show invitation;
 import '../../core/design_system/scenes.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -17,6 +23,32 @@ class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
+  String? eventTitle, eventDate;
+  @override
+  void initState() {
+    super.initState();
+    final id = invitation;
+    if (id != null) loadInvite(id);
+  }
+
+  Future<void> loadInvite(String id) async {
+    try {
+      final res = await http
+          .get(learningEndpoint.replace(queryParameters: {'event': id}))
+          .timeout(const Duration(seconds: 6));
+      if (!mounted || res.statusCode != 200 || id != invitation) return;
+      final item = jsonDecode(res.body);
+      final date = DateFormat.MMMEd().add_jm().format(
+        DateTime.parse(item['starts']).toLocal(),
+      );
+      setState(() {
+        eventTitle = item['title'];
+        eventDate = '$date · ${item["mode"]}';
+      });
+    } catch (_) {
+      /* Sign-in remains available without public metadata. */
+    }
+  }
 
   @override
   void dispose() {
@@ -25,11 +57,79 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
+  Future<List<String>?> prompt(String title, {bool profile = false}) async {
+    if (!mounted) return null;
+    final key = GlobalKey<FormState>();
+    var first = '', second = '';
+    return showDialog<List<String>>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(title),
+        scrollable: true,
+        content: Form(
+          key: key,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                onChanged: (v) => first = v.trim(),
+                keyboardType: profile
+                    ? TextInputType.name
+                    : TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: profile ? 'Full name' : 'Verification code',
+                ),
+                validator: (_) => first.isEmpty ? 'Required' : null,
+              ),
+              if (profile)
+                TextFormField(
+                  decoration: const InputDecoration(labelText: 'Username'),
+                  onChanged: (v) => second = v.trim(),
+                  validator: (_) =>
+                      RegExp(r'^[a-zA-Z0-9_]{3,20}$').hasMatch(second)
+                      ? null
+                      : 'Use 3–20 letters, digits or _',
+                ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (key.currentState!.validate())
+                Navigator.pop(c, [first, second]);
+            },
+            child: const Text('Continue'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void reset() {
+    final auth = context.read<AuthProvider>();
+    showDialog<void>(
+      context: context,
+      builder: (_) => ResetDialog(
+        email: _emailController.text,
+        send: (email) async => await auth.resetPassword(email)
+            ? null
+            : auth.error ?? 'Try again later.',
+      ),
+    );
+  }
+
   Future<void> _handleLogin() async {
     if (!_formKey.currentState!.validate()) return;
 
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final success = await authProvider.signIn(
+      askCode: () async => (await prompt("Authenticator code"))?.first,
+      completeProfile: () => prompt("Finish your profile", profile: true),
       email: _emailController.text.trim(),
       password: _passwordController.text,
     );
@@ -59,10 +159,14 @@ class _LoginScreenState extends State<LoginScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const StudioHero(
+                StudioHero(
                   'X-CHANGEHUB',
-                  'Welcome back',
-                  'Pick up where you left off.',
+                  invitation == null
+                      ? 'Welcome back'
+                      : eventTitle ?? 'You’re invited',
+                  invitation == null
+                      ? 'Pick up where you left off.'
+                      : '${eventDate ?? "Group event"} · Sign in or create an account to RSVP.',
                   tint: lilac,
                 ),
                 const SizedBox(height: 24),
@@ -78,7 +182,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     if (value == null || value.isEmpty) {
                       return 'Email is required';
                     }
-                    if (!EmailValidator.validate(value)) {
+                    if (!EmailValidator.validate(value.trim())) {
                       return 'Enter a valid email';
                     }
                     return null;
@@ -123,9 +227,9 @@ class _LoginScreenState extends State<LoginScreen> {
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(
-                    onPressed: () {
-                      // TODO: Navigate to forgot password screen
-                    },
+                    onPressed: context.watch<AuthProvider>().isLoading
+                        ? null
+                        : reset,
                     child: const Text('Forgot Password?'),
                   ),
                 ),

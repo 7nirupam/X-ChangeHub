@@ -81,7 +81,11 @@ class HubPush : FirebaseMessagingService() {
         if (Build.VERSION.SDK_INT >= 26)
             manager.createNotificationChannel(NotificationChannel(CHANNEL, "Exchange requests and announcements", NotificationManager.IMPORTANCE_DEFAULT))
         val intent = Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        val tap = PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val link = body.substringAfterLast("https://app.xchangehub.in/?event=", "")
+        if (link.matches(Regex("[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}"))) {
+            intent.putExtra("group_event", link)
+        }
+        val tap = PendingIntent.getActivity(this, id.hashCode(), intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         @Suppress("DEPRECATION")
         val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, CHANNEL) else Notification.Builder(this)
         manager.notify(id, 1, builder.setContentTitle(title).setContentText(body)

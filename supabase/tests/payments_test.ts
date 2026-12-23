@@ -8,16 +8,16 @@ Deno.test("checkout checks signatures, ownership and capture before recovery", a
  const id=crypto.randomUUID();
  const user=crypto.randomUUID();
  let finishes=0;
- const tx={id:"pay_A",status:"captured",order_id:"order_A",currency:"INR",amount:49900,amount_refunded:0,captured:true};
+ const tx={id:"pay_A",status:"captured",order_id:"order_A",currency:"INR",amount:29900,amount_refunded:0,captured:true};
  try{
  globalThis.fetch=(input,init)=>{
  const path=String(input), data=JSON.parse(String(init?.body??"{}"));
  const respond=(body:unknown)=>Promise.resolve(Response.json(body));
- if(path.endsWith("/start_purchase")){assert.equal(data.actor,user);assert.equal(data.allow_test,true);return respond({state:"create",id,amount:49900});}
+ if(path.endsWith("/start_purchase")){assert.equal(data.actor,user);assert.equal(data.allow_test,true);return respond({state:"create",id,amount:29900});}
  if(path.endsWith("/orders"))return respond({...data,id:"order_A"});
  if(path.includes("/payments?id=")){
  if(!path.includes("user_id=eq."+user))return respond([]);
- return respond([{id,provider_order:"order_A",state:"pending",user_id:user,amount_paise:49900}]);
+ return respond([{id,provider_order:"order_A",state:"pending",user_id:user,amount_paise:29900}]);
  }
  if(path.endsWith("/payments/pay_A"))return respond(tx);
  if(path.endsWith("/orders/order_A/payments"))return respond({items:[tx]});
@@ -25,7 +25,11 @@ Deno.test("checkout checks signatures, ownership and capture before recovery", a
  throw Error("Unexpected endpoint");
  };
  const {purchase}=await import("../functions/_shared/payments.ts");
- const order=await (await purchase(user,{action:"checkout",product:"premium",plan:true,quoted:49900})).json();
+ for(const quoted of [0,1,49900]){
+  const stale=await purchase(user,{action:"checkout",product:"premium",plan:true,quoted});
+  assert.equal((await stale.json()).state,"unavailable");
+ }
+ const order=await (await purchase(user,{action:"checkout",product:"premium",plan:true,quoted:29900})).json();
  assert.equal(order.order,"order_A");
  const verify={id,action:"verifyPayment",payment:tx.id,signature:"0".repeat(64)};
  assert.equal((await purchase(user,verify)).status,400);

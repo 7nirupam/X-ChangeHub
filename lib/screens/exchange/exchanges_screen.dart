@@ -1,8 +1,9 @@
 import 'find_matches_screen.dart';
+import '../growth/events.dart';
 import '../../core/design_system/scenes.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import '../../services/studio.dart';
+import '../growth/room.dart';
 import '../../config/theme.dart';
 import '../../models/skill_exchange_model.dart';
 import '../../services/skill_exchange_service.dart';
@@ -83,13 +84,55 @@ class _ExchangesScreenState extends State<ExchangesScreen>
           ),
         ],
       ),
-      body: TabBarView(
-        controller: _tabController,
+      body: Column(
         children: [
-          _buildPendingTab(),
-          _buildActiveTab(),
-          _buildCompletedTab(),
-          const BrowseLearningRequestsScreen(),
+          SizedBox(
+            height: 58,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              children: [
+                ActionChip(
+                  avatar: const Icon(Icons.person_search),
+                  label: const Text('Discover peers'),
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const FindMatchesScreen(),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                ActionChip(
+                  avatar: const Icon(Icons.live_tv),
+                  label: const Text('Live events'),
+                  onPressed: () => events(context),
+                ),
+                const SizedBox(width: 8),
+                ActionChip(
+                  avatar: const Icon(Icons.add),
+                  label: const Text('Request a skill'),
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const PostLearningRequestScreen(),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: TabBarView(
+              controller: _tabController,
+              children: [
+                _buildPendingTab(),
+                _buildActiveTab(),
+                _buildCompletedTab(),
+                const BrowseLearningRequestsScreen(),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -147,10 +190,35 @@ class _ExchangesScreenState extends State<ExchangesScreen>
           return _buildEmptyState('No active exchanges', Icons.swap_horiz);
         }
 
+        final rows = snapshot.data!;
         return ListView.builder(
-          padding: const EdgeInsets.all(16),
-          itemCount: snapshot.data!.length,
+          padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
+          itemCount: rows.length + 1,
           itemBuilder: (context, index) {
+            if (index == rows.length)
+              return Column(
+                children: [
+                  const Divider(),
+                  ListTile(
+                    leading: const Icon(Icons.groups_outlined),
+                    title: const Text('Practise in a group'),
+                    subtitle: const Text(
+                      'Join an upcoming meetup or conference.',
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => events(context),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.school_outlined),
+                    title: const Text('Help another learner'),
+                    subtitle: const Text(
+                      'Explore open requests on the Learning Board.',
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => _tabController.animateTo(3),
+                  ),
+                ],
+              );
             final exchange = snapshot.data![index];
             return _buildExchangeCard(exchange, isActive: true);
           },
@@ -341,8 +409,7 @@ class _ExchangesScreenState extends State<ExchangesScreen>
                 children: [
                   Expanded(
                     child: OutlinedButton.icon(
-                      onPressed: () =>
-                          openStudio(context, 'exchange', exchange.id),
+                      onPressed: () => study(context, 'exchange', exchange.id),
                       icon: const Icon(Icons.video_call),
                       label: const Text('Join video'),
                     ),
@@ -422,15 +489,35 @@ class _ExchangesScreenState extends State<ExchangesScreen>
   }
 
   Widget _buildEmptyState(String message, IconData icon) {
-    return SceneEmpty(
-      Scene.peers,
-      message,
-      'Choose a skill to meet someone who can teach it.',
-      action: 'Discover Peers',
-      tap: () => Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const FindMatchesScreen()),
-      ),
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        FeaturePanel(
+          Scene.peers,
+          message,
+          'Choose a skill to meet someone who can teach it.',
+          label: 'Discover Peers',
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const FindMatchesScreen()),
+          ),
+        ),
+        const SizedBox(height: 12),
+        ListTile(
+          leading: Icon(icon),
+          title: const Text('How exchanges work'),
+          subtitle: const Text(
+            'Offer a skill, agree on a time and join a peer call from Active. Mark it complete afterwards.',
+          ),
+        ),
+        ListTile(
+          leading: const Icon(Icons.school_outlined),
+          title: const Text('Browse the Learning Board'),
+          subtitle: const Text('Find someone who needs your skills.'),
+          trailing: const Icon(Icons.arrow_forward),
+          onTap: () => _tabController.animateTo(3),
+        ),
+      ],
     );
   }
 }

@@ -1,3 +1,6 @@
+// Agora Iris defaults to SDK 31, below the AndroidX dependency minimum.
+extra["compileSdkVersion"] = 36
+
 allprojects {
     repositories {
         google()

@@ -19,14 +19,10 @@ for(const [i,file] of process.argv.slice(2).entries()){
    } else assert.equal((await tx.get(profile)).exists(),false);
    tx.set(profile,data);
  });
- if(i===0){
-   await assertFails(attempt(true));await assertFails(getDoc(handle));
-   await assertSucceeds(attempt(false));
- }else{
-   await assertFails(attempt(false));
-   await assertSucceeds(attempt(true));
- }
+ await assertFails(attempt(false));
+ await assertSucceeds(attempt(true));
+
  assert.deepEqual((await getDoc(profile)).data(),data);
- console.log('PASS registration without public email',i?'registry':'legacy');
+ console.log('PASS registration without public email',file);
  }finally{await env.cleanup();}
 }

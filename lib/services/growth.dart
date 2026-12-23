@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+const premiumPaise = 29900;
+bool isPremiumPlan(Map<String,dynamic> p) => p['id']=='premium' && p['amount']==premiumPaise && p['days']==30;
 const testRelease = bool.fromEnvironment("HUB_TEST_RELEASE");
 const preview = kDebugMode && bool.fromEnvironment('HUB_PREVIEW');
 const useSupabaseHub = !kIsWeb && String.fromEnvironment('STUDIO_ORIGIN') == '';
@@ -14,6 +16,7 @@ const modes = ['Theory','Practical','Real-world projects','Peer discussion'];
 typedef Data = Map<String,dynamic>;
 String clockTime(int seconds)=>'${(seconds~/60).toString().padLeft(2,'0')}:${(seconds%60).toString().padLeft(2,'0')}';
 int indiaDay(DateTime instant)=>(instant.millisecondsSinceEpoch+19800000)~/86400000;
+class MissingEventProfile implements Exception {}
 class HubError implements Exception{
  final String message;
  HubError(this.message);
@@ -46,14 +49,20 @@ class Growth extends ChangeNotifier{
   if(demo)await prefs.setString(key,jsonEncode(data));
  }
  Future<dynamic> request(String endpoint,[Data body=const {},String? bearer])async{
+  final viaHub=useSupabaseHub||endpoint=='groupEvent';
   const origin=String.fromEnvironment('STUDIO_ORIGIN');
   final base=Uri.parse(origin.isEmpty&&kIsWeb?Uri.base.origin:origin);
-  if(!useSupabaseHub && base.scheme!='https'&&!['localhost','127.0.0.1'].contains(base.host))throw HubError('Learning services need a secure server connection.');
-  if(endpoint=='checkout') throw HubError('Purchases are closed during the free pilot.');
+  if(!viaHub && base.scheme!='https'&&!['localhost','127.0.0.1'].contains(base.host))throw HubError('Learning services need a secure server connection.');
+  if(endpoint=='checkout' && !(useSupabaseHub && testRelease && !guest && !demo &&
+      data['testCheckout']==true && data['adminSandbox']==true && body['plan']==true &&
+      body['product']=='premium' && body['quoted']==premiumPaise && plans.any(isPremiumPlan))) {
+    throw HubError('Purchases are closed during the free pilot.');
+  }
   final identity=owner;
-  final access=useSupabaseHub?await FirebaseAuth.instance.currentUser?.getIdToken():bearer??session;
-  if(useSupabaseHub && (access==null||identity!=owner))throw HubError('Please sign in again.');
-  final r=await http.post(useSupabaseHub?learningEndpoint:base.replace(path:'/api/$endpoint'),headers:{'Authorization':'Bearer $access','Content-Type':'application/json'},body:jsonEncode(useSupabaseHub?mobileRequest(endpoint,body):body)).timeout(const Duration(seconds:50));
+  final access=viaHub?await FirebaseAuth.instance.currentUser?.getIdToken():bearer??session;
+  if(viaHub && (access==null||identity!=owner))throw HubError('Please sign in again.');
+  final r=await http.post(viaHub?learningEndpoint:base.replace(path:'/api/$endpoint'),headers:{'Authorization':'Bearer $access','Content-Type':'application/json'},body:jsonEncode(viaHub?mobileRequest(endpoint,body):body)).timeout(const Duration(seconds:50));
+  if(endpoint=='groupEvent' && ['list','manage'].contains(body['op']) && r.statusCode==409) throw MissingEventProfile();
   if(r.statusCode!=200)throw HubError(const {401:'Sign in again to continue.',403:'Access restricted. Check your plan and verified email.',409:'Seat unavailable or another room is still active.',410:'Daily study time used. Resets at midnight IST.',429:'Please wait a moment and retry.'}[r.statusCode]??'Service unavailable. Please retry.');
   if(identity!=owner)throw HubError('Account changed.');
   return jsonDecode(r.body);
@@ -67,7 +76,7 @@ class Growth extends ChangeNotifier{
     data=jsonDecode(prefs.getString(key)??'{}');
     final day=indiaDay(DateTime.now());
     if(data['day']!=day){data['day']=day;data['remaining']=900;}
-    plans=[{'title':'Premium','id':'premium','amount':49900,'days':30}];
+    plans=[{'title':'Premium','id':'premium','amount':premiumPaise,'days':30}];
     catalog=[];
     for(final row in [
      ['mentor','Asha Rao','Cloud architect · Review your portfolio and practise a technical interview.',59900,''],

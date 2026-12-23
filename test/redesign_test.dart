@@ -32,11 +32,18 @@ class LocalAccount extends ChangeNotifier implements AuthProvider {
   @override
   bool get isLoading => false;
   @override
-  Future<bool> signIn({required String email, required String password}) async {
+  Future<bool> signIn({
+    Future<String?> Function()? askCode,
+    Future<List<String>?> Function()? completeProfile,
+    required String email,
+    required String password,
+  }) async {
     currentUser = member('a');
     return true;
   }
 
+  @override
+  Future<bool> resetPassword(String email) async => email == 'test@example.org';
   @override
   Future<void> signOut() async {
     currentUser = null;
@@ -53,6 +60,24 @@ class LocalAccount extends ChangeNotifier implements AuthProvider {
 }
 
 void main() {
+  testWidgets('Login connects forgot password to Firebase provider', (t) async {
+    final a = LocalAccount();
+    await t.pumpWidget(
+      ChangeNotifierProvider<AuthProvider>.value(
+        value: a,
+        child: const MaterialApp(home: LoginScreen()),
+      ),
+    );
+    await t.enterText(find.byType(TextFormField).first, 'test@example.org');
+    await t.ensureVisible(find.text('Forgot Password?'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Forgot Password?'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Send reset link'));
+    await t.pumpAndSettle();
+    expect(find.text('Check your inbox'), findsOneWidget);
+  });
+
   testWidgets('Local account signs in, edits profile and signs out', (t) async {
     final auth = LocalAccount();
     await t.pumpWidget(
