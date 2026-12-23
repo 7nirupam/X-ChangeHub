@@ -6,6 +6,8 @@ import 'package:image_picker/image_picker.dart';
 import '../../providers/auth_provider.dart';
 import '../../config/theme.dart';
 import '../../config/app_config.dart';
+import '../../utils/responsive.dart';
+import '../../widgets/responsive_layout.dart';
 
 
 class EditProfileScreen extends StatefulWidget {
@@ -261,8 +263,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           ],
         ),
         body: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: Form(
+          child: ResponsiveContainer(
+            maxWidth: 720,
+            padding: Responsive.pagePadding(context).copyWith(top: 20, bottom: 24),
+            child: Form(
             key: _formKey,
             onChanged: () {
               if (!_hasChanges) {
@@ -419,6 +423,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 ),
               ],
             ),
+            ),
           ),
         ),
       ),
@@ -438,11 +443,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              title,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+            Flexible(
+              child: Text(
+                title,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+              ),
             ),
             TextButton.icon(
               onPressed: onTap,
@@ -537,8 +544,12 @@ class _SkillSelectorDialogState extends State<_SkillSelectorDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return Dialog(
-      child: Container(
+    return ResponsiveDialog(
+      maxWidth: 540,
+      maxHeightFactor: 0.85,
+      borderRadius: 28,
+      scrollable: false,
+      child: ConstrainedBox(
         constraints: const BoxConstraints(maxHeight: 600),
         child: Column(
           children: [
@@ -554,12 +565,14 @@ class _SkillSelectorDialogState extends State<_SkillSelectorDialog> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        widget.title,
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                            ),
+                      Expanded(
+                        child: Text(
+                          widget.title,
+                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                              ),
+                        ),
                       ),
                       IconButton(
                         icon: const Icon(Icons.close, color: Colors.white),

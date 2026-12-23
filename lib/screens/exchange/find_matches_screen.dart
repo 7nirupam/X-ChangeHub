@@ -1,4 +1,6 @@
 import '../../core/design_system/scenes.dart';
+import '../../utils/responsive.dart';
+import '../../widgets/responsive_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../models/user_model.dart';
@@ -142,8 +144,9 @@ class _FindMatchesScreenState extends State<FindMatchesScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Find Learning Partners')),
-      body: Padding(
-        padding: const EdgeInsets.all(20),
+      body: ResponsiveContainer(
+        maxWidth: 1120,
+        padding: Responsive.pagePadding(context).copyWith(top: 20, bottom: 20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -152,107 +155,196 @@ class _FindMatchesScreenState extends State<FindMatchesScreen> {
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 16),
-            DropdownButtonFormField<String>(
-              isExpanded: true,
-              initialValue: _selectedSkill,
-              decoration: const InputDecoration(
-                labelText: 'Select a skill',
-                prefixIcon: Icon(Icons.school),
-              ),
-              items: AppConfig.popularSkills.map((skill) {
-                return DropdownMenuItem(value: skill, child: Text(skill));
-              }).toList(),
-              onChanged: _isLoading
-                  ? null
-                  : (value) {
-                      setState(() {
-                        searched = false;
-                        _matches = [];
-                        _selectedSkill = value;
-                      });
-                    },
-            ),
-            const SizedBox(height: 20),
-            ElevatedButton(
-              onPressed: _isLoading || _selectedSkill == null
-                  ? null
-                  : _searchMatches,
-              child: _isLoading
-                  ? const SizedBox(
-                      height: 20,
-                      width: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Text('Find Matches'),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final dropdown = DropdownButtonFormField<String>(
+                  isExpanded: true,
+                  initialValue: _selectedSkill,
+                  decoration: const InputDecoration(
+                    labelText: 'Select a skill',
+                    prefixIcon: Icon(Icons.school),
+                  ),
+                  items: AppConfig.popularSkills.map((skill) {
+                    return DropdownMenuItem(value: skill, child: Text(skill));
+                  }).toList(),
+                  onChanged: _isLoading
+                      ? null
+                      : (value) {
+                          setState(() {
+                            searched = false;
+                            _matches = [];
+                            _selectedSkill = value;
+                          });
+                        },
+                );
+                final button = ElevatedButton(
+                  onPressed: _isLoading || _selectedSkill == null
+                      ? null
+                      : _searchMatches,
+                  child: _isLoading
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text('Find Matches'),
+                );
+                if (constraints.maxWidth >= ResponsiveBreakpoints.tabletMin) {
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: dropdown),
+                      const SizedBox(width: 12),
+                      SizedBox(height: 56, child: button),
+                    ],
+                  );
+                }
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [dropdown, const SizedBox(height: 16), button],
+                );
+              },
             ),
             const SizedBox(height: 24),
             Expanded(
               child: _matches.isEmpty
                   ? SingleChildScrollView(
-                      child: FeaturePanel(
-                        Scene.peers,
-                        searched ? 'No matches yet' : 'Meet a peer',
-                        searched
-                            ? 'Try another skill or post on the Learning Board.'
-                            : 'Choose a skill above to find someone who can teach it.',
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 560),
+                        child: FeaturePanel(
+                          Scene.peers,
+                          searched ? 'No matches yet' : 'Meet a peer',
+                          searched
+                              ? 'Try another skill or post on the Learning Board.'
+                              : 'Choose a skill above to find someone who can teach it.',
+                        ),
                       ),
                     )
-                  : ListView.builder(
-                      itemCount: _matches.length,
-                      itemBuilder: (context, index) {
-                        final user = _matches[index];
-                        return Card(
-                          color: [mint, sky, lilac, peach][index % 4],
-                          margin: const EdgeInsets.only(bottom: 12),
-                          child: ListTile(
-                            leading: CircleAvatar(
-                              backgroundImage: user.profileImageUrl != null
-                                  ? NetworkImage(user.profileImageUrl!)
-                                  : null,
-                              child: user.profileImageUrl == null
-                                  ? Text(
-                                      user.fullName.isEmpty
-                                          ? '?'
-                                          : user.fullName.characters.first,
-                                    )
-                                  : null,
-                            ),
-                            title: Row(
+                  : SingleChildScrollView(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: ResponsiveGrid(
+                        smallMobileColumns: 1,
+                        largeMobileColumns: 1,
+                        tabletColumns: 2,
+                        laptopColumns: 2,
+                        desktopColumns: 2,
+                        spacing: 12,
+                        runSpacing: 12,
+                        children: [
+                          for (var index = 0; index < _matches.length; index++)
+                            _buildMatchCard(_matches[index], index),
+                        ],
+                      ),
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMatchCard(UserModel user, int index) {
+    final isVerified =
+        _selectedSkill != null && user.verifiedSkills.contains(_selectedSkill);
+    return Card(
+      color: [mint, sky, lilac, peach][index % 4],
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final compact = constraints.maxWidth < 400;
+            final connectButton = ElevatedButton(
+              onPressed: () async {
+                if (widget.onRequest != null) {
+                  widget.onRequest!(user);
+                } else {
+                  await _requestExchange(user);
+                }
+              },
+              child: const Text('Connect'),
+            );
+            final headerRow = Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                CircleAvatar(
+                  backgroundImage: user.profileImageUrl != null
+                      ? NetworkImage(user.profileImageUrl!)
+                      : null,
+                  child: user.profileImageUrl == null
+                      ? Text(
+                          user.fullName.isEmpty
+                              ? '?'
+                              : user.fullName.characters.first,
+                        )
+                      : null,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            user.fullName,
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleMedium
+                                ?.copyWith(fontWeight: FontWeight.w700),
+                          ),
+                          if (isVerified)
+                            const Row(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
-                                Text(user.fullName),
-                                if (_selectedSkill != null && user.verifiedSkills.contains(_selectedSkill)) ...[
-                                  const SizedBox(width: 6),
-                                  const Icon(Icons.verified, size: 16, color: AppTheme.successColor),
-                                  const Text(
-                                    ' XchangeHub Verified',
+                                Icon(
+                                  Icons.verified,
+                                  size: 16,
+                                  color: AppTheme.successColor,
+                                ),
+                                SizedBox(width: 3),
+                                Flexible(
+                                  child: Text(
+                                    'XchangeHub Verified',
+                                    overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
                                       color: AppTheme.successColor,
                                       fontSize: 11,
                                       fontWeight: FontWeight.bold,
                                     ),
                                   ),
-                                ],
+                                ),
                               ],
                             ),
-                            subtitle: Text(
-                              '⭐ ${user.averageRating.toStringAsFixed(1)} • Level ${user.level}',
-                            ),
-                            trailing: ElevatedButton(
-                              onPressed: () async {
-                                if (widget.onRequest != null) {
-                                  widget.onRequest!(user);
-                                } else {
-                                  await _requestExchange(user);
-                                }
-                              },
-                              child: const Text('Connect'),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-            ),
-          ],
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '⭐ ${user.averageRating.toStringAsFixed(1)} • Level ${user.level}',
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                    ],
+                  ),
+                ),
+                if (!compact) ...[
+                  const SizedBox(width: 12),
+                  connectButton,
+                ],
+              ],
+            );
+            if (!compact) return headerRow;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                headerRow,
+                const SizedBox(height: 12),
+                connectButton,
+              ],
+            );
+          },
         ),
       ),
     );

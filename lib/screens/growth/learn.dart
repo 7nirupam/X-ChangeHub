@@ -1,6 +1,8 @@
 import 'challenges.dart';
 import 'task_help.dart';
 import '../../services/studio.dart';
+import '../../utils/responsive.dart';
+import '../../widgets/responsive_layout.dart';
 import 'studio_art.dart';
 import 'dart:convert';
 import 'package:crypto/crypto.dart';
@@ -106,9 +108,12 @@ class Learn extends StatelessWidget {
       builder: (c, _) {
         if (!h.loaded) return const Center(child: CircularProgressIndicator());
         if (h.isWebStudioUnconfigured) {
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(18, 14, 18, 32),
-            children: [
+          return ResponsiveContainer(
+            maxWidth: 1120,
+            padding: EdgeInsets.zero,
+            child: ListView(
+              padding: Responsive.pagePadding(c).copyWith(top: 14, bottom: 32),
+              children: [
               StudioHero(
                 'WEB LEARNING HUB',
                 'Learn with XChangeHub',
@@ -162,6 +167,7 @@ class Learn extends StatelessWidget {
                 ),
               ),
             ],
+            ),
           );
         }
         if (h.error != null)
@@ -177,9 +183,12 @@ class Learn extends StatelessWidget {
         );
         return RefreshIndicator(
           onRefresh: h.load,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(18, 14, 18, 32),
-            children: [
+          child: ResponsiveContainer(
+            maxWidth: 1120,
+            padding: EdgeInsets.zero,
+            child: ListView(
+              padding: Responsive.pagePadding(c).copyWith(top: 14, bottom: 32),
+              children: [
               previewNote(h),
               StudioHero(
                 h.premium ? 'CAREER STUDIO' : 'DAILY PRACTICE',
@@ -344,6 +353,7 @@ class Learn extends StatelessWidget {
               if (h.catalog.isEmpty)
                 const Text('No sessions currently scheduled.'),
             ],
+          ),
           ),
         );
       },

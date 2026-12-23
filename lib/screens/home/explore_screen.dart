@@ -1,4 +1,6 @@
 import '../../core/design_system/scenes.dart';
+import '../../utils/responsive.dart';
+import '../../widgets/responsive_layout.dart';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -37,37 +39,43 @@ class _ExploreScreenState extends State<ExploreScreen> {
         },
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // User Stats Card
-              if (user != null) _buildStatsCard(user),
-              const SizedBox(height: 24),
+          child: ResponsiveContainer(
+            maxWidth: 1120,
+            padding: Responsive.pagePadding(context).copyWith(
+              top: 20,
+              bottom: 28,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // User Stats Card
+                if (user != null) _buildStatsCard(user),
+                const SizedBox(height: 24),
 
-              // Quick Actions
-              _buildQuickActions(context),
-              const SizedBox(height: 24),
+                // Quick Actions
+                _buildQuickActions(context),
+                const SizedBox(height: 24),
 
-              // Popular skills
-              _buildSectionHeader(
-                'Popular skills',
-                onViewAll: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const FindMatchesScreen(),
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(height: 12),
-              _buildTrendingSkills(),
-              const SizedBox(height: 24),
+                // Popular skills
+                _buildSectionHeader(
+                  'Popular skills',
+                  onViewAll: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const FindMatchesScreen(),
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(height: 12),
+                _buildTrendingSkills(),
+                const SizedBox(height: 24),
 
-              // Recent Activity Banner
-              _buildActivityBanner(),
-            ],
+                // Recent Activity Banner
+                _buildActivityBanner(),
+              ],
+            ),
           ),
         ),
       ),
@@ -117,11 +125,14 @@ class _ExploreScreenState extends State<ExploreScreen> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          title,
-          style: Theme.of(
-            context,
-          ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+        Flexible(
+          child: Text(
+            title,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(
+              context,
+            ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+          ),
         ),
         if (onViewAll != null)
           TextButton(onPressed: onViewAll, child: const Text('View All')),

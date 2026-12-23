@@ -1,6 +1,8 @@
 import 'find_matches_screen.dart';
 import '../growth/events.dart';
 import '../../core/design_system/scenes.dart';
+import '../../utils/responsive.dart';
+import '../../widgets/responsive_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -93,40 +95,47 @@ class _ExchangesScreenState extends State<ExchangesScreen>
       ),
       body: Column(
         children: [
-          SizedBox(
-            height: 58,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              children: [
-                ActionChip(
-                  avatar: const Icon(Icons.person_search),
-                  label: const Text('Discover peers'),
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const FindMatchesScreen(),
+          ResponsiveContainer(
+            maxWidth: 1200,
+            padding: EdgeInsets.zero,
+            child: SizedBox(
+              height: 58,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: Responsive.pagePadding(context).copyWith(
+                  top: 0,
+                  bottom: 0,
+                ),
+                children: [
+                  ActionChip(
+                    avatar: const Icon(Icons.person_search),
+                    label: const Text('Discover peers'),
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const FindMatchesScreen(),
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                ActionChip(
-                  avatar: const Icon(Icons.live_tv),
-                  label: const Text('Live events'),
-                  onPressed: () => events(context),
-                ),
-                const SizedBox(width: 8),
-                ActionChip(
-                  avatar: const Icon(Icons.add),
-                  label: const Text('Request a skill'),
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const PostLearningRequestScreen(),
+                  const SizedBox(width: 8),
+                  ActionChip(
+                    avatar: const Icon(Icons.live_tv),
+                    label: const Text('Live events'),
+                    onPressed: () => events(context),
+                  ),
+                  const SizedBox(width: 8),
+                  ActionChip(
+                    avatar: const Icon(Icons.add),
+                    label: const Text('Request a skill'),
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const PostLearningRequestScreen(),
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
           Expanded(
@@ -165,9 +174,13 @@ class _ExchangesScreenState extends State<ExchangesScreen>
           return _buildEmptyState('No pending requests', Icons.inbox);
         }
 
-        return ListView.builder(
-          padding: const EdgeInsets.all(16),
+        return ResponsiveCardGrid(
           itemCount: snapshot.data!.length,
+          maxWidth: 1200,
+          tabletColumns: 2,
+          laptopColumns: 2,
+          desktopColumns: 2,
+          runSpacing: 0,
           itemBuilder: (context, index) {
             final exchange = snapshot.data![index];
             return _buildExchangeCard(exchange);
@@ -198,37 +211,51 @@ class _ExchangesScreenState extends State<ExchangesScreen>
         }
 
         final rows = snapshot.data!;
-        return ListView.builder(
-          padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
-          itemCount: rows.length + 1,
-          itemBuilder: (context, index) {
-            if (index == rows.length)
-              return Column(
-                children: [
-                  const Divider(),
-                  ListTile(
-                    leading: const Icon(Icons.groups_outlined),
-                    title: const Text('Practise in a group'),
-                    subtitle: const Text(
-                      'Join an upcoming meetup or conference.',
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => events(context),
+        return SingleChildScrollView(
+          child: ResponsiveContainer(
+            maxWidth: 1200,
+            padding: Responsive.pagePadding(context).copyWith(
+              top: 8,
+              bottom: 24,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ResponsiveGrid(
+                  smallMobileColumns: 1,
+                  largeMobileColumns: 1,
+                  tabletColumns: 2,
+                  laptopColumns: 2,
+                  desktopColumns: 2,
+                  spacing: 16,
+                  runSpacing: 0,
+                  children: [
+                    for (final exchange in rows)
+                      _buildExchangeCard(exchange, isActive: true),
+                  ],
+                ),
+                const Divider(),
+                ListTile(
+                  leading: const Icon(Icons.groups_outlined),
+                  title: const Text('Practise in a group'),
+                  subtitle: const Text(
+                    'Join an upcoming meetup or conference.',
                   ),
-                  ListTile(
-                    leading: const Icon(Icons.school_outlined),
-                    title: const Text('Help another learner'),
-                    subtitle: const Text(
-                      'Explore open requests on the Learning Board.',
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => _tabController.animateTo(3),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => events(context),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.school_outlined),
+                  title: const Text('Help another learner'),
+                  subtitle: const Text(
+                    'Explore open requests on the Learning Board.',
                   ),
-                ],
-              );
-            final exchange = snapshot.data![index];
-            return _buildExchangeCard(exchange, isActive: true);
-          },
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => _tabController.animateTo(3),
+                ),
+              ],
+            ),
+          ),
         );
       },
     );
@@ -257,9 +284,13 @@ class _ExchangesScreenState extends State<ExchangesScreen>
           );
         }
 
-        return ListView.builder(
-          padding: const EdgeInsets.all(16),
+        return ResponsiveCardGrid(
           itemCount: snapshot.data!.length,
+          maxWidth: 1200,
+          tabletColumns: 2,
+          laptopColumns: 2,
+          desktopColumns: 2,
+          runSpacing: 0,
           itemBuilder: (context, index) {
             final exchange = snapshot.data![index];
             return _buildExchangeCard(exchange, isCompleted: true);
@@ -470,95 +501,92 @@ class _ExchangesScreenState extends State<ExchangesScreen>
                 ),
               ),
               const SizedBox(height: 8),
-              Row(
+              ResponsiveActionRow(
+                minInlineWidth: 340,
+                spacing: 8,
                 children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () {
-                        final currentUserId = FirebaseAuth.instance.currentUser?.uid ?? '';
-                        Navigator.push(
+                  OutlinedButton.icon(
+                    onPressed: () {
+                      final currentUserId =
+                          FirebaseAuth.instance.currentUser?.uid ?? '';
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => LearningPlanScreen(
+                            exchangeId: exchange.id,
+                            mentorId: exchange.teacherId,
+                            learnerId: exchange.requesterId,
+                            skillName: exchange.skillRequested,
+                            currentUserId: currentUserId,
+                          ),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.assignment_outlined, size: 18),
+                    label: const Text('Plan'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      if (exchange.isZohoMeeting) {
+                        final currentUserId =
+                            FirebaseAuth.instance.currentUser?.uid ?? '';
+                        final outcome = await Navigator.push<String>(
                           context,
                           MaterialPageRoute(
-                            builder: (context) => LearningPlanScreen(
-                              exchangeId: exchange.id,
-                              mentorId: exchange.teacherId,
-                              learnerId: exchange.requesterId,
-                              skillName: exchange.skillRequested,
+                            builder: (context) => ZohoMeetingRoomScreen(
+                              exchange: exchange,
                               currentUserId: currentUserId,
                             ),
                           ),
                         );
-                      },
-                      icon: const Icon(Icons.assignment_outlined, size: 18),
-                      label: const Text('Plan'),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () async {
-                        if (exchange.isZohoMeeting) {
-                          final currentUserId =
-                              FirebaseAuth.instance.currentUser?.uid ?? '';
-                          final outcome = await Navigator.push<String>(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => ZohoMeetingRoomScreen(
-                                exchange: exchange,
-                                currentUserId: currentUserId,
-                              ),
-                            ),
-                          );
-                          if (outcome == 'complete' && mounted) {
-                            await _completeExchangeFlow(exchange);
-                          }
-                          return;
+                        if (outcome == 'complete' && mounted) {
+                          await _completeExchangeFlow(exchange);
                         }
+                        return;
+                      }
 
-                        // Always open the default Google Meet link fallback
-                        try {
-                          final defaultMeetLink = exchange.meetingLink ?? 'https://meet.google.com/mqd-mrrv-afq';
-                          debugPrint('🎥 Opening Google Meet: $defaultMeetLink');
-                          final uri = Uri.parse(defaultMeetLink);
-                          if (await canLaunchUrl(uri)) {
-                            await launchUrl(
-                              uri,
-                              mode: LaunchMode.externalApplication,
-                            );
-                          } else {
-                            throw Exception('Could not launch meeting link');
-                          }
-                        } catch (e) {
-                          debugPrint('❌ Meeting error: $e');
-                          if (!mounted) return;
-                          
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text('Error opening meeting: $e'),
-                              backgroundColor: AppTheme.errorColor,
-                            ),
+                      // Always open the default Google Meet link fallback
+                      try {
+                        final defaultMeetLink =
+                            exchange.meetingLink ??
+                            'https://meet.google.com/mqd-mrrv-afq';
+                        debugPrint('🎥 Opening Google Meet: $defaultMeetLink');
+                        final uri = Uri.parse(defaultMeetLink);
+                        if (await canLaunchUrl(uri)) {
+                          await launchUrl(
+                            uri,
+                            mode: LaunchMode.externalApplication,
                           );
+                        } else {
+                          throw Exception('Could not launch meeting link');
                         }
-                      },
-                      icon: Icon(
-                        exchange.isZohoMeeting
-                            ? Icons.groups_rounded
-                            : Icons.open_in_new,
-                        size: 18,
-                      ),
-                      label: Text(exchange.isZohoMeeting ? 'Zoho Meet' : 'Meet'),
+                      } catch (e) {
+                        debugPrint('❌ Meeting error: $e');
+                        if (!mounted) return;
+
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('Error opening meeting: $e'),
+                            backgroundColor: AppTheme.errorColor,
+                          ),
+                        );
+                      }
+                    },
+                    icon: Icon(
+                      exchange.isZohoMeeting
+                          ? Icons.groups_rounded
+                          : Icons.open_in_new,
+                      size: 18,
                     ),
+                    label: Text(exchange.isZohoMeeting ? 'Zoho Meet' : 'Meet'),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      onPressed: () => _completeExchangeFlow(exchange),
-                      icon: const Icon(Icons.check, size: 18),
-                      label: const Text('Complete'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.successColor,
-                        foregroundColor: Colors.white,
-                      ),
+                  ElevatedButton.icon(
+                    onPressed: () => _completeExchangeFlow(exchange),
+                    icon: const Icon(Icons.check, size: 18),
+                    label: const Text('Complete'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppTheme.successColor,
+                      foregroundColor: Colors.white,
                     ),
                   ),
                 ],
@@ -671,35 +699,39 @@ class _ExchangesScreenState extends State<ExchangesScreen>
   }
 
   Widget _buildEmptyState(String message, IconData icon) {
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        FeaturePanel(
-          Scene.peers,
-          message,
-          'Choose a skill to meet someone who can teach it.',
-          label: 'Discover Peers',
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const FindMatchesScreen()),
+    return ResponsiveContainer(
+      maxWidth: 900,
+      padding: EdgeInsets.zero,
+      child: ListView(
+        padding: Responsive.pagePadding(context).copyWith(top: 16, bottom: 24),
+        children: [
+          FeaturePanel(
+            Scene.peers,
+            message,
+            'Choose a skill to meet someone who can teach it.',
+            label: 'Discover Peers',
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const FindMatchesScreen()),
+            ),
           ),
-        ),
-        const SizedBox(height: 12),
-        ListTile(
-          leading: Icon(icon),
-          title: const Text('How exchanges work'),
-          subtitle: const Text(
-            'Offer a skill, agree on a time and join a peer call from Active. Mark it complete afterwards.',
+          const SizedBox(height: 12),
+          ListTile(
+            leading: Icon(icon),
+            title: const Text('How exchanges work'),
+            subtitle: const Text(
+              'Offer a skill, agree on a time and join a peer call from Active. Mark it complete afterwards.',
+            ),
           ),
-        ),
-        ListTile(
-          leading: const Icon(Icons.school_outlined),
-          title: const Text('Browse the Learning Board'),
-          subtitle: const Text('Find someone who needs your skills.'),
-          trailing: const Icon(Icons.arrow_forward),
-          onTap: () => _tabController.animateTo(3),
-        ),
-      ],
+          ListTile(
+            leading: const Icon(Icons.school_outlined),
+            title: const Text('Browse the Learning Board'),
+            subtitle: const Text('Find someone who needs your skills.'),
+            trailing: const Icon(Icons.arrow_forward),
+            onTap: () => _tabController.animateTo(3),
+          ),
+        ],
+      ),
     );
   }
 }
