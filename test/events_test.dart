@@ -11,6 +11,8 @@ class EventHub extends Growth {
   EventHub() : super(false);
   String? attendance;
   bool host = false;
+  bool permanent = false;
+  Data? published;
   final calls = <String>[];
   @override
   Future<dynamic> request(
@@ -21,8 +23,12 @@ class EventHub extends Growth {
     expect(endpoint, 'groupEvent');
     calls.add(body['op']);
     switch (body['op']) {
+      case 'publish':
+        published = body;
+        return {'ok': true};
       case 'manage':
       case 'list':
+        if (permanent) return {'items': [], 'presenter': true};
         return {
           'items': [
             {
@@ -59,6 +65,54 @@ class EventHub extends Growth {
 }
 
 void main() {
+  testWidgets(
+    'Permanent presenter always sees streaming control without an event grant',
+    (t) async {
+      final h = EventHub()..permanent = true;
+      await t.pumpWidget(
+        ChangeNotifierProvider<Growth>.value(
+          value: h,
+          child: const MaterialApp(home: Events()),
+        ),
+      );
+      await t.pumpAndSettle();
+      await t.tap(find.text('Start streaming'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('No scheduled broadcasts'), findsOneWidget);
+      expect(h.calls.contains('grant'), isFalse);
+      await t.pumpWidget(const SizedBox());
+      h.dispose();
+    },
+  );
+  testWidgets('Virtual start now publishes without a venue or a picked date', (
+    t,
+  ) async {
+    await t.binding.setSurfaceSize(const Size(480, 1500));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    final h = EventHub();
+    await t.pumpWidget(
+      ChangeNotifierProvider<Growth>.value(
+        value: h,
+        child: const MaterialApp(home: ScheduleEvent()),
+      ),
+    );
+    await t.enterText(find.byType(TextField).first, 'Test conference');
+    await t.enterText(find.byType(TextField).at(1), 'Workshop');
+    await t.tap(find.text('Conference'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Start now'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Review event'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Publish'));
+    await t.pumpAndSettle();
+    expect(h.published?['immediate'], true);
+    expect(h.published?['venue'], '');
+    expect(h.published?['minutes'], 60);
+    await t.pumpWidget(const SizedBox());
+    h.dispose();
+  });
+
   testWidgets(
     'Admin can inspect lifecycle actions without accidentally deleting',
     (t) async {

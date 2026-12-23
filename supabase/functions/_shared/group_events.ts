@@ -52,6 +52,15 @@ export async function groupEvent(
     const gate = await call("staff", session.token, { action: "access" });
     if (!gate.ok || (await gate.json()).access !== "admin") return reply(403);
     staff = true;
+    if (op === "publish" && cmd.immediate === true) {
+      if (![30, 60, 90, 120, 180, 240].includes(cmd.minutes)) return reply(400);
+      const now = Date.now();
+      cmd = {
+        ...cmd,
+        starts: new Date(now).toISOString(),
+        ends: new Date(now + cmd.minutes * 60000).toISOString(),
+      };
+    }
     if (
       op === "publish" &&
       (!Number.isFinite(Date.parse(cmd.starts)) ||

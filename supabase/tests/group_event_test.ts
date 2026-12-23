@@ -34,6 +34,13 @@ Deno.test("publication checks staff and fans out only public events with a stabl
       } else if (path.endsWith("/rpc/group_event")) {
         assert.equal(b.staff, true);
         if (b.cmd.op === "notified") marked = true;
+        if (b.cmd.immediate) {
+          assert.ok(Math.abs(Date.parse(b.cmd.starts) - Date.now()) < 5000);
+          assert.equal(
+            Date.parse(b.cmd.ends) - Date.parse(b.cmd.starts),
+            3600000,
+          );
+        }
         result = { title: "Flutter", notify: b.cmd.audience === "All" };
       } else throw Error("Unexpected network call");
       return Promise.resolve(Response.json(result));
@@ -47,6 +54,25 @@ Deno.test("publication checks staff and fans out only public events with a stabl
       });
     assert.equal((await publish("All")).status, 403);
     admin = true;
+    assert.equal(
+      (await groupEvent("actor", session, {
+        op: "publish",
+        id,
+        immediate: true,
+        minutes: 60,
+        audience: "Premium",
+      })).status,
+      200,
+    );
+    assert.equal(
+      (await groupEvent("actor", session, {
+        op: "publish",
+        id,
+        immediate: true,
+        minutes: 0,
+      })).status,
+      400,
+    );
     assert.equal((await publish("Premium")).status, 200);
     assert.equal(sent.length, 0);
     assert.equal((await publish("All")).status, 200);

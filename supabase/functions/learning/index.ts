@@ -297,7 +297,7 @@ export async function handler(req: Request) {
       }
       const admin = isolated && enabled && session.verified &&
         (Deno.env.get("XCH_ADMIN_REQUIRE_TOTP") !== "true" || session.totp) &&
-        session.email.toLowerCase() === "disabled-admin@example.invalid" &&
+        session.email.toLowerCase() === "tejasbarguje9@gmail.com" &&
         ["account", "checkout", "syncPayment", "verifyPayment"].includes(
           body.action,
         ) &&

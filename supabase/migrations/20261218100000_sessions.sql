@@ -7,7 +7,7 @@ returns jsonb language plpgsql security definer set search_path='' as $$
 declare p public.payments%rowtype; price int;
 begin
  if not exists(select 1 from public.staff_roles s join auth.users u on u.id=s.user_id
- where s.user_id=actor and s.role='admin' and lower(u.email)='disabled-admin@example.invalid') then
+ where s.user_id=actor and s.role='admin' and lower(u.email)='tejasbarguje9@gmail.com') then
  return '{"state":"unavailable"}'; end if;
  perform pg_advisory_xact_lock(hashtextextended(actor::text,1));
  select amount_paise into price from public.plans where active and id=product and days>0;

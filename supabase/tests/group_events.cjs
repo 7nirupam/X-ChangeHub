@@ -1,6 +1,8 @@
 const assert=require('node:assert/strict');
 module.exports=async(db,a,b,c,id,second)=>{
  const run=async(member,op,extra={},staff=false,email='')=>(await db.query('select group_event($1,$2,$3,$4) as r',[member,email,staff,JSON.stringify({op,id,...extra})])).rows[0].r;
+ assert.equal((await run(a,'list',{},false,'kumbhar2706@gmail.com')).presenter,true);
+ assert.equal((await run(a,'list')).presenter,false);
  const draft={title:'Flutter',details:'Lab',kind:'Meetup',mode:'Hybrid',venue:'Hall',audience:'All',presenter:'host@example.org',starts:new Date(Date.now()-5000),ends:new Date(Date.now()+3600000)};
  assert.equal((await run(a,'publish',draft)).status,403);
  assert.equal((await run(a,'publish',draft,true,'staff@example.org')).notify,true);
