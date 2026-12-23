@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../utils/responsive.dart';
 
 const midnight = Color(0xff191936),
     mint = Color(0xffa3eed7),
@@ -97,66 +98,77 @@ class StudioHero extends StatelessWidget {
   final String? action;
   final VoidCallback? tap;
   @override
-  Widget build(BuildContext context) => Material(
-    color: tint,
-    borderRadius: BorderRadius.circular(28),
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: tap,
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              tag,
-              style: const TextStyle(
-                color: midnight,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 1.5,
-                fontSize: 11,
-              ),
-            ),
-            Row(
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final compact = constraints.maxWidth < 360;
+      return Material(
+        color: tint,
+        borderRadius: BorderRadius.circular(28),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: tap,
+          child: Padding(
+            padding: EdgeInsets.all(compact ? 14 : 18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: const TextStyle(
-                          color: midnight,
-                          fontWeight: FontWeight.w900,
-                          fontSize: 24,
-                          height: 1.1,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        detail,
-                        style: const TextStyle(color: midnight, fontSize: 14),
-                      ),
-                    ],
+                Text(
+                  tag,
+                  style: const TextStyle(
+                    color: midnight,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 1.5,
+                    fontSize: 11,
                   ),
                 ),
-                const CustomPaint(size: Size(94, 104), painter: Scout()),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            style: TextStyle(
+                              color: midnight,
+                              fontWeight: FontWeight.w900,
+                              fontSize: compact ? 20 : 24,
+                              height: 1.1,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            detail,
+                            style: const TextStyle(color: midnight, fontSize: 14),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    CustomPaint(
+                      size: compact ? const Size(70, 78) : const Size(94, 104),
+                      painter: const Scout(),
+                    ),
+                  ],
+                ),
+                if (action != null) ...[
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: midnight,
+                      foregroundColor: Colors.white,
+                    ),
+                    onPressed: tap,
+                    icon: const Icon(Icons.arrow_forward_rounded),
+                    label: Text(action!),
+                  ),
+                ],
               ],
             ),
-            if (action != null)
-              FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  backgroundColor: midnight,
-                  foregroundColor: Colors.white,
-                ),
-                onPressed: tap,
-                icon: const Icon(Icons.arrow_forward_rounded),
-                label: Text(action!),
-              ),
-          ],
+          ),
         ),
-      ),
-    ),
+      );
+    },
   );
 }
 
@@ -166,14 +178,22 @@ class StudioGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (c, b) {
-      final columns = b.maxWidth >= 620 ? 4 : 2;
+      final columns = b.maxWidth >= ResponsiveBreakpoints.laptopMin
+          ? 4
+          : b.maxWidth >= ResponsiveBreakpoints.tabletMin
+              ? 3
+              : b.maxWidth >= 310
+                  ? 2
+                  : 1;
+      const spacing = 10.0;
+      final tileWidth = (b.maxWidth - spacing * (columns - 1)) / columns;
       return Wrap(
-        spacing: 10,
-        runSpacing: 10,
+        spacing: spacing,
+        runSpacing: spacing,
         children: [
           for (final item in items)
             SizedBox(
-              width: (b.maxWidth - 10 * (columns - 1)) / columns,
+              width: tileWidth > 0 ? tileWidth : b.maxWidth,
               child: Material(
                 color: item.$3,
                 borderRadius: BorderRadius.circular(23),

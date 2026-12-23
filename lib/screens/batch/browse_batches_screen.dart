@@ -1,4 +1,5 @@
 import '../../core/design_system/scenes.dart';
+import '../../widgets/responsive_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../config/theme.dart';
@@ -25,7 +26,8 @@ class _BrowseBatchesScreenState extends State<BrowseBatchesScreen> {
         title: const Text('Mini Group Activities'),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(68),
-          child: Padding(
+          child: ResponsiveContainer(
+            maxWidth: 1200,
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
             child: SizedBox(
               width: double.infinity,
@@ -80,9 +82,13 @@ class _BrowseBatchesScreenState extends State<BrowseBatchesScreen> {
             );
           }
 
-          return ListView.builder(
-            padding: const EdgeInsets.all(16),
+          return ResponsiveCardGrid(
             itemCount: snapshot.data!.length,
+            maxWidth: 1200,
+            tabletColumns: 2,
+            laptopColumns: 2,
+            desktopColumns: 2,
+            runSpacing: 0,
             itemBuilder: (context, index) {
               final batch = snapshot.data![index];
               return _buildBatchCard(batch);

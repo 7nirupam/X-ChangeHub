@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import '../../config/theme.dart';
+import '../../utils/responsive.dart';
 
 abstract final class HubLayout {
- static const tablet=600.0,desktop=1024.0;
+ static const tablet=ResponsiveBreakpoints.tabletMin,desktop=ResponsiveBreakpoints.laptopMin;
  static Duration duration(BuildContext c)=>MediaQuery.disableAnimationsOf(c)?Duration.zero:const Duration(milliseconds:210);
- static EdgeInsets gutter(BuildContext c)=>EdgeInsets.symmetric(horizontal:MediaQuery.sizeOf(c).width>=tablet?28:18,vertical:12);
+ static EdgeInsets gutter(BuildContext c)=>Responsive.pagePadding(c);
 }
 class Panel extends StatelessWidget {
  const Panel({super.key,required this.child,this.onTap,this.padding=16});
@@ -35,11 +36,13 @@ class HubState extends StatelessWidget{
  if(retry!=null)TextButton(onPressed:retry,child:const Text('Try again'))]))));
 }
 class HubGrid extends StatelessWidget{
- const HubGrid({super.key,required this.children,this.min=320});
+ const HubGrid({super.key,required this.children,this.min=300});
  final List<Widget> children;final double min;
  @override Widget build(BuildContext c)=>LayoutBuilder(builder:(c,b){
- final n=((b.maxWidth+14)/(min+14)).floor().clamp(1,3);
- return Wrap(spacing:14,children:[for(final w in children)SizedBox(width:(b.maxWidth-14*(n-1))/n,child:w)]);
+ final gap=b.maxWidth<ResponsiveBreakpoints.smallMobileMax?12.0:14.0;
+ final n=((b.maxWidth+gap)/(min+gap)).floor().clamp(1,3);
+ final tileWidth=(b.maxWidth-gap*(n-1))/n;
+ return Wrap(spacing:gap,runSpacing:gap,children:[for(final w in children)SizedBox(width:tileWidth>0?tileWidth:b.maxWidth,child:w)]);
  });
 }
 class Brand extends StatelessWidget{
@@ -55,8 +58,9 @@ class Medal extends StatelessWidget{
  @override Widget build(BuildContext c)=>Semantics(label:'Rank $place',child:Container(width:44,height:44,alignment:Alignment.center,decoration:BoxDecoration(shape:BoxShape.circle,gradient:RadialGradient(center:const Alignment(-.35,-.45),radius:.84,colors:[Colors.white,[AppTheme.orange,const Color(0xffb6c4e8),const Color(0xffefa178)][place-1]])),child:Text('$place',style:const TextStyle(color:AppTheme.textPrimaryColor,fontWeight:FontWeight.w900,fontSize:18))));
 }
 class HubBody extends StatelessWidget {
- const HubBody({super.key,required this.child});
+ const HubBody({super.key,required this.child,this.maxWidth=960});
  final Widget child;
+ final double maxWidth;
  @override
- Widget build(BuildContext context)=>SafeArea(top:false,child:Align(alignment:Alignment.topCenter,child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:840),child:child)));
+ Widget build(BuildContext context)=>SafeArea(top:false,child:Align(alignment:Alignment.topCenter,child:ConstrainedBox(constraints:BoxConstraints(maxWidth:maxWidth),child:child)));
 }

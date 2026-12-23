@@ -1,5 +1,7 @@
 import '../xubi_tour.dart';
 import '../../core/design_system/scenes.dart';
+import '../../utils/responsive.dart';
+import '../../widgets/responsive_layout.dart';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
@@ -57,249 +59,298 @@ class ProfileScreen extends StatelessWidget {
         ],
       ),
       body: SingleChildScrollView(
-        child: Column(
-          children: [
-            Container(
-              margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: sky,
-                borderRadius: BorderRadius.circular(28),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      CircleAvatar(
-                        radius: 34,
-                        backgroundColor: Colors.white,
-                        backgroundImage: user.profileImageUrl != null
-                            ? NetworkImage(user.profileImageUrl!)
-                            : null,
-                        child: user.profileImageUrl == null
-                            ? Text(
-                                user.fullName.isEmpty
-                                    ? '?'
-                                    : user.fullName.characters.first
-                                          .toUpperCase(),
+        child: ResponsiveContainer(
+          maxWidth: 1120,
+          padding: Responsive.pagePadding(context).copyWith(top: 12, bottom: 28),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final twoColumn =
+                  constraints.maxWidth >= ResponsiveBreakpoints.laptopMin;
+              final profileHeader = Container(
+                padding: EdgeInsets.all(constraints.maxWidth < 360 ? 14 : 18),
+                decoration: BoxDecoration(
+                  color: sky,
+                  borderRadius: BorderRadius.circular(28),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 34,
+                          backgroundColor: Colors.white,
+                          backgroundImage: user.profileImageUrl != null
+                              ? NetworkImage(user.profileImageUrl!)
+                              : null,
+                          child: user.profileImageUrl == null
+                              ? Text(
+                                  user.fullName.isEmpty
+                                      ? '?'
+                                      : user.fullName.characters.first
+                                            .toUpperCase(),
+                                  style: const TextStyle(
+                                    color: midnight,
+                                    fontSize: 30,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                )
+                              : null,
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                user.fullName,
                                 style: const TextStyle(
                                   color: midnight,
-                                  fontSize: 30,
+                                  fontSize: 22,
                                   fontWeight: FontWeight.w900,
                                 ),
-                              )
-                            : null,
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              user.fullName,
-                              style: const TextStyle(
-                                color: midnight,
-                                fontSize: 22,
-                                fontWeight: FontWeight.w900,
                               ),
-                            ),
-                            Text(
-                              '@${user.username}',
-                              style: const TextStyle(color: midnight),
-                            ),
-                          ],
+                              Text(
+                                '@${user.username}',
+                                style: const TextStyle(color: midnight),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (user.bio?.isNotEmpty == true)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 14),
+                        child: Text(
+                          user.bio!,
+                          style: const TextStyle(color: midnight),
                         ),
                       ),
-                    ],
-                  ),
-                  if (user.bio?.isNotEmpty == true)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 14),
-                      child: Text(
-                        user.bio!,
-                        style: const TextStyle(color: midnight),
-                      ),
+                    const SizedBox(height: 18),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _metric(
+                          'Level',
+                          '${user.level}',
+                          Icons.trending_up,
+                          Colors.white,
+                        ),
+                        _metric(
+                          'XP Points',
+                          '${user.xpPoints}',
+                          Icons.bolt,
+                          sun,
+                        ),
+                        _metric(
+                          'Rating',
+                          user.averageRating.toStringAsFixed(1),
+                          Icons.star,
+                          mint,
+                        ),
+                      ],
                     ),
-                  const SizedBox(height: 18),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _metric(
-                        'Level',
-                        '${user.level}',
-                        Icons.trending_up,
-                        Colors.white,
-                      ),
-                      _metric('XP Points', '${user.xpPoints}', Icons.bolt, sun),
-                      _metric(
-                        'Rating',
-                        user.averageRating.toStringAsFixed(1),
-                        Icons.star,
-                        mint,
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            // Skills Section
-            _buildSection(
-              context,
-              'Skills I Can Teach',
-              user.skillsToTeach,
-              AppTheme.primaryColor,
-              verifiedSkills: user.verifiedSkills,
-              userId: user.uid,
-              userName: user.fullName,
-            ),
+                  ],
+                ),
+              );
 
-            _buildSection(
-              context,
-              'Skills I Want to Learn',
-              user.skillsToLearn,
-              AppTheme.secondaryColor,
-              userId: user.uid,
-              userName: user.fullName,
-            ),
+              final achievementsCard = Padding(
+                padding: const EdgeInsets.only(top: 16, bottom: 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Achievements',
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _metric(
+                          'Exchanges',
+                          '${user.completedExchanges}',
+                          Icons.swap_horiz,
+                          mint,
+                        ),
+                        _metric(
+                          'Projects',
+                          '${user.completedProjects}',
+                          Icons.work,
+                          peach,
+                        ),
+                        _metric(
+                          'Badges',
+                          '${user.badges.length}',
+                          Icons.military_tech,
+                          lilac,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              );
 
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              final actionButtons = Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    'Achievements',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
                   const SizedBox(height: 12),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _metric(
-                        'Exchanges',
-                        '${user.completedExchanges}',
-                        Icons.swap_horiz,
-                        mint,
-                      ),
-                      _metric(
-                        'Projects',
-                        '${user.completedProjects}',
-                        Icons.work,
-                        peach,
-                      ),
-                      _metric(
-                        'Badges',
-                        '${user.badges.length}',
-                        Icons.military_tech,
-                        lilac,
-                      ),
-                    ],
+                  ElevatedButton.icon(
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => PortfolioViewScreen(user: user),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.folder_special),
+                    label: const Text('View My Portfolio'),
+                    style: ElevatedButton.styleFrom(
+                      minimumSize: const Size(double.infinity, 50),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  ElevatedButton.icon(
+                    onPressed: () {
+                      showDialog(
+                        context: context,
+                        builder: (context) => RequestVerificationDialog(
+                          userId: user.uid,
+                          availableSkills: user.skillsToTeach,
+                          verifiedSkills: user.verifiedSkills,
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.verified),
+                    label: const Text('Request Skill Verification'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppTheme.successColor,
+                      minimumSize: const Size(double.infinity, 50),
+                    ),
+                  ),
+                  if (Firebase.apps.isNotEmpty)
+                    FutureBuilder<bool>(
+                      future: VerificationService().isReviewer(),
+                      builder: (context, snapshot) {
+                        if (snapshot.data == true) {
+                          return Padding(
+                            padding: const EdgeInsets.only(top: 10),
+                            child: OutlinedButton.icon(
+                              onPressed: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) =>
+                                        const SkillVerificationsAdminScreen(),
+                                  ),
+                                );
+                              },
+                              icon: const Icon(Icons.gavel),
+                              label: const Text('Reviewer Verification Portal'),
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size(double.infinity, 50),
+                                foregroundColor: AppTheme.primaryColor,
+                                side: const BorderSide(
+                                  color: AppTheme.primaryColor,
+                                ),
+                              ),
+                            ),
+                          );
+                        }
+                        return const SizedBox.shrink();
+                      },
+                    ),
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const PrivacyPolicyScreen(),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.privacy_tip),
+                    label: const Text('Privacy Policy'),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(double.infinity, 50),
+                      foregroundColor: AppTheme.primaryColor,
+                      side: const BorderSide(color: AppTheme.primaryColor),
+                    ),
                   ),
                 ],
-              ),
-            ),
-            // Mentor Quality & Reputation Section
-            _buildMentorQualitySection(context, user.uid),
+              );
 
-            // Portfolio Button
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-              child: ElevatedButton.icon(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => PortfolioViewScreen(user: user),
-                    ),
-                  );
-                },
-                icon: const Icon(Icons.folder_special),
-                label: const Text('View My Portfolio'),
-                style: ElevatedButton.styleFrom(
-                  minimumSize: const Size(double.infinity, 50),
-                ),
-              ),
-            ),
+              final teachSection = _buildSection(
+                context,
+                'Skills I Can Teach',
+                user.skillsToTeach,
+                AppTheme.primaryColor,
+                verifiedSkills: user.verifiedSkills,
+                userId: user.uid,
+                userName: user.fullName,
+              );
 
-            // Request Skill Verification Button
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
-              child: ElevatedButton.icon(
-                onPressed: () {
-                  showDialog(
-                    context: context,
-                    builder: (context) => RequestVerificationDialog(
-                      userId: user.uid,
-                      availableSkills: user.skillsToTeach,
-                      verifiedSkills: user.verifiedSkills,
-                    ),
-                  );
-                },
-                icon: const Icon(Icons.verified),
-                label: const Text('Request Skill Verification'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.successColor,
-                  minimumSize: const Size(double.infinity, 50),
-                ),
-              ),
-            ),
+              final learnSection = _buildSection(
+                context,
+                'Skills I Want to Learn',
+                user.skillsToLearn,
+                AppTheme.secondaryColor,
+                userId: user.uid,
+                userName: user.fullName,
+              );
 
-            // Reviewer Verification Portal Button (only visible if reviewer/admin)
-            if (Firebase.apps.isNotEmpty)
-              FutureBuilder<bool>(
-              future: VerificationService().isReviewer(),
-              builder: (context, snapshot) {
-                if (snapshot.data == true) {
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
-                    child: OutlinedButton.icon(
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const SkillVerificationsAdminScreen(),
-                          ),
-                        );
-                      },
-                      icon: const Icon(Icons.gavel),
-                      label: const Text('Reviewer Verification Portal'),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(double.infinity, 50),
-                        foregroundColor: AppTheme.primaryColor,
-                        side: const BorderSide(color: AppTheme.primaryColor),
+              final mentorSection = _buildMentorQualitySection(context, user.uid);
+
+              if (twoColumn) {
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      flex: 5,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          profileHeader,
+                          achievementsCard,
+                          actionButtons,
+                        ],
                       ),
                     ),
-                  );
-                }
-                return const SizedBox.shrink();
-              },
-            ),
-
-            // Privacy Policy Button
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
-              child: OutlinedButton.icon(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const PrivacyPolicyScreen(),
+                    const SizedBox(width: 24),
+                    Expanded(
+                      flex: 6,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          teachSection,
+                          learnSection,
+                          mentorSection,
+                        ],
+                      ),
                     ),
-                  );
-                },
-                icon: const Icon(Icons.privacy_tip),
-                label: const Text('Privacy Policy'),
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(double.infinity, 50),
-                  foregroundColor: AppTheme.primaryColor,
-                  side: const BorderSide(color: AppTheme.primaryColor),
-                ),
-              ),
-            ),
+                  ],
+                );
+              }
 
-            const SizedBox(height: 20),
-          ],
+              return ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 760),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    profileHeader,
+                    teachSection,
+                    learnSection,
+                    achievementsCard,
+                    mentorSection,
+                    actionButtons,
+                  ],
+                ),
+              );
+            },
+          ),
         ),
       ),
     );
@@ -349,7 +400,7 @@ class ProfileScreen extends StatelessWidget {
   }) {
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      margin: const EdgeInsets.only(top: 12),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(22),
@@ -459,7 +510,7 @@ class ProfileScreen extends StatelessWidget {
         if (metrics == null) return const SizedBox.shrink();
 
         return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+          padding: const EdgeInsets.only(top: 12),
           child: Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
@@ -473,16 +524,24 @@ class ProfileScreen extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: const [
-                        Icon(Icons.verified_user, color: AppTheme.primaryColor),
-                        SizedBox(width: 8),
-                        Text(
-                          'Mentor Quality & Reputation',
-                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                        ),
-                      ],
+                    const Expanded(
+                      child: Row(
+                        children: [
+                          Icon(Icons.verified_user, color: AppTheme.primaryColor),
+                          SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              'Mentor Quality & Reputation',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 16,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
+                    const SizedBox(width: 8),
                     if (metrics.sufficientHistory && metrics.qualityScore != null)
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),

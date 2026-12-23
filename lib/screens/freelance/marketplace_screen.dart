@@ -1,4 +1,5 @@
 import '../../core/design_system/scenes.dart';
+import '../../widgets/responsive_layout.dart';
 import 'package:flutter/material.dart';
 import '../../config/theme.dart';
 import '../../models/freelance_project_model.dart';
@@ -93,9 +94,14 @@ class _MarketplaceScreenState extends State<MarketplaceScreen>
           return _buildEmptyState('No projects available', Icons.work_off);
         }
 
-        return ListView.builder(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 108),
+        return ResponsiveCardGrid(
           itemCount: snapshot.data!.length,
+          maxWidth: 1200,
+          tabletColumns: 2,
+          laptopColumns: 2,
+          desktopColumns: 3,
+          runSpacing: 0,
+          bottomPadding: 108,
           itemBuilder: (context, index) {
             final project = snapshot.data![index];
             return ProjectCard(project);
@@ -125,9 +131,14 @@ class _MarketplaceScreenState extends State<MarketplaceScreen>
           return _buildEmptyState('No posted projects', Icons.post_add);
         }
 
-        return ListView.builder(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 108),
+        return ResponsiveCardGrid(
           itemCount: snapshot.data!.length,
+          maxWidth: 1200,
+          tabletColumns: 2,
+          laptopColumns: 2,
+          desktopColumns: 3,
+          runSpacing: 0,
+          bottomPadding: 108,
           itemBuilder: (context, index) {
             final project = snapshot.data![index];
             return ProjectCard(project);
@@ -157,9 +168,14 @@ class _MarketplaceScreenState extends State<MarketplaceScreen>
           return _buildEmptyState('No active gigs', Icons.work_outline);
         }
 
-        return ListView.builder(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 108),
+        return ResponsiveCardGrid(
           itemCount: snapshot.data!.length,
+          maxWidth: 1200,
+          tabletColumns: 2,
+          laptopColumns: 2,
+          desktopColumns: 3,
+          runSpacing: 0,
+          bottomPadding: 108,
           itemBuilder: (context, index) {
             final project = snapshot.data![index];
             return ProjectCard(project);

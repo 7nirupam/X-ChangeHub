@@ -3,6 +3,7 @@ import 'package:flutter_rating_bar/flutter_rating_bar.dart';
 import '../../config/theme.dart';
 import '../../models/user_model.dart';
 import '../../models/skill_exchange_model.dart';
+import 'responsive_layout.dart';
 
 /// Dialog for sending an exchange request to another user
 class RequestExchangeDialog extends StatefulWidget {
@@ -35,23 +36,23 @@ class _RequestExchangeDialogState extends State<RequestExchangeDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Header
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: const BoxDecoration(
-                gradient: AppTheme.primaryGradient,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-              ),
-              child: Column(
-                children: [
-                  CircleAvatar(
-                    radius: 40,
+    return ResponsiveDialog(
+      maxWidth: 520,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Header
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: const BoxDecoration(
+              gradient: AppTheme.primaryGradient,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+            ),
+            child: Column(
+              children: [
+                CircleAvatar(
+                  radius: 40,
                     backgroundImage: widget.teacher.profileImageUrl != null
                         ? NetworkImage(widget.teacher.profileImageUrl!)
                         : null,
@@ -82,9 +83,12 @@ class _RequestExchangeDialogState extends State<RequestExchangeDialog> {
                     children: [
                       const Icon(Icons.star, color: Colors.amber, size: 20),
                       const SizedBox(width: 4),
-                      Text(
-                        '${widget.teacher.averageRating.toStringAsFixed(1)} • Level ${widget.teacher.level}',
-                        style: const TextStyle(color: Colors.white),
+                      Flexible(
+                        child: Text(
+                          '${widget.teacher.averageRating.toStringAsFixed(1)} • Level ${widget.teacher.level}',
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: Colors.white),
+                        ),
                       ),
                     ],
                   ),
@@ -138,7 +142,13 @@ class _RequestExchangeDialogState extends State<RequestExchangeDialog> {
                                 children: [
                                   Icon(Icons.card_giftcard, size: 20, color: AppTheme.successColor),
                                   SizedBox(width: 8),
-                                  Text('No skill (Free Exchange)', style: TextStyle(color: AppTheme.successColor)),
+                                  Flexible(
+                                    child: Text(
+                                      'No skill (Free Exchange)',
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(color: AppTheme.successColor),
+                                    ),
+                                  ),
                                 ],
                               ),
                             ),
@@ -149,11 +159,16 @@ class _RequestExchangeDialogState extends State<RequestExchangeDialog> {
                                 children: [
                                   const Icon(Icons.lightbulb_outline, size: 20),
                                   const SizedBox(width: 8),
-                                  Text(skill),
+                                  Flexible(
+                                    child: Text(
+                                      skill,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
                                 ],
                               ),
                             );
-                          }).toList(),
+                          }),
                         ],
                         onChanged: (value) {
                           setState(() {
@@ -239,37 +254,32 @@ class _RequestExchangeDialogState extends State<RequestExchangeDialog> {
             // Actions
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-              child: Row(
+              child: ResponsiveActionRow(
+                minInlineWidth: 280,
+                spacing: 12,
                 children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => Navigator.pop(context),
-                      child: const Text('Cancel'),
-                    ),
+                  OutlinedButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text('Cancel'),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    flex: 2,
-                    child: ElevatedButton(
-                      onPressed: () {
-                        // For first 3 exchanges, skill is optional
-                        // After 3 exchanges, skill is required
-                        if (widget.completedExchanges >= 3 && _selectedSkillToOffer == null) {
-                          return;
-                        }
-                        Navigator.pop(context, {
-                          'skillOffered': _selectedSkillToOffer == 'none' ? null : _selectedSkillToOffer,
-                          'message': _messageController.text.trim(),
-                        });
-                      },
-                      child: const Text('Send Request'),
-                    ),
+                  ElevatedButton(
+                    onPressed: () {
+                      // For first 3 exchanges, skill is optional
+                      // After 3 exchanges, skill is required
+                      if (widget.completedExchanges >= 3 && _selectedSkillToOffer == null) {
+                        return;
+                      }
+                      Navigator.pop(context, {
+                        'skillOffered': _selectedSkillToOffer == 'none' ? null : _selectedSkillToOffer,
+                        'message': _messageController.text.trim(),
+                      });
+                    },
+                    child: const Text('Send Request'),
                   ),
                 ],
               ),
             ),
-          ],
-        ),
+        ],
       ),
     );
   }
@@ -403,26 +413,26 @@ class _ScheduleExchangeDialogState extends State<ScheduleExchangeDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Header
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: const BoxDecoration(
-                gradient: AppTheme.successGradient,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-              ),
-              child: Column(
-                children: [
-                  const Icon(
-                    Icons.calendar_today,
-                    color: Colors.white,
-                    size: 48,
-                  ),
+    return ResponsiveDialog(
+      maxWidth: 540,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Header
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: const BoxDecoration(
+              gradient: AppTheme.successGradient,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+            ),
+            child: Column(
+              children: [
+                const Icon(
+                  Icons.calendar_today,
+                  color: Colors.white,
+                  size: 48,
+                ),
                   const SizedBox(height: 12),
                   Text(
                     'Schedule Exchange',
@@ -499,10 +509,12 @@ class _ScheduleExchangeDialogState extends State<ScheduleExchangeDialog> {
                         children: [
                           const Icon(Icons.calendar_today),
                           const SizedBox(width: 12),
-                          Text(
-                            _selectedDate == null
-                                ? 'Choose a date'
-                                : '${_selectedDate!.day}/${_selectedDate!.month}/${_selectedDate!.year}',
+                          Expanded(
+                            child: Text(
+                              _selectedDate == null
+                                  ? 'Choose a date'
+                                  : '${_selectedDate!.day}/${_selectedDate!.month}/${_selectedDate!.year}',
+                            ),
                           ),
                         ],
                       ),
@@ -528,10 +540,12 @@ class _ScheduleExchangeDialogState extends State<ScheduleExchangeDialog> {
                         children: [
                           const Icon(Icons.access_time),
                           const SizedBox(width: 12),
-                          Text(
-                            _selectedTime == null
-                                ? 'Choose a time'
-                                : _selectedTime!.format(context),
+                          Expanded(
+                            child: Text(
+                              _selectedTime == null
+                                  ? 'Choose a time'
+                                  : _selectedTime!.format(context),
+                            ),
                           ),
                         ],
                       ),
@@ -780,39 +794,36 @@ class _ScheduleExchangeDialogState extends State<ScheduleExchangeDialog> {
             // Actions
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-              child: Row(
+              child: ResponsiveActionRow(
+                minInlineWidth: 280,
+                spacing: 12,
                 children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => Navigator.pop(context),
-                      child: const Text('Cancel'),
-                    ),
+                  OutlinedButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text('Cancel'),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    flex: 2,
-                    child: ElevatedButton(
-                      onPressed: _scheduledDateTime == null
-                          ? null
-                          : () {
-                              final meetLink = _meetLinkController.text.trim();
-                              
-                              // Return the schedule data
-                              Navigator.pop(context, {
-                                'scheduledTime': _scheduledDateTime,
-                                'duration': _duration,
-                                'sessionType': _selectedSessionType,
-                                'meetingLink': _selectedSessionType == 'google_meet' ? (meetLink.isNotEmpty ? meetLink : null) : null,
-                              });
-                            },
-                      child: const Text('Schedule Exchange'),
-                    ),
+                  ElevatedButton(
+                    onPressed: _scheduledDateTime == null
+                        ? null
+                        : () {
+                            final meetLink = _meetLinkController.text.trim();
+
+                            // Return the schedule data
+                            Navigator.pop(context, {
+                              'scheduledTime': _scheduledDateTime,
+                              'duration': _duration,
+                              'sessionType': _selectedSessionType,
+                              'meetingLink': _selectedSessionType == 'google_meet'
+                                  ? (meetLink.isNotEmpty ? meetLink : null)
+                                  : null,
+                            });
+                          },
+                    child: const Text('Schedule Exchange'),
                   ),
                 ],
               ),
             ),
-          ],
-        ),
+        ],
       ),
     );
   }
@@ -857,27 +868,27 @@ class _RateExchangeDialogState extends State<RateExchangeDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Header
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [Colors.amber.shade400, Colors.orange.shade400],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+    return ResponsiveDialog(
+      maxWidth: 520,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Header
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Colors.amber.shade400, Colors.orange.shade400],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
               ),
-              child: Column(
-                children: [
-                  const Icon(
-                    Icons.star,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+            ),
+            child: Column(
+              children: [
+                const Icon(
+                  Icons.star,
                     color: Colors.white,
                     size: 48,
                   ),
@@ -1000,13 +1011,16 @@ class _RateExchangeDialogState extends State<RateExchangeDialog> {
                       children: [
                         const Icon(Icons.stars, color: Colors.white, size: 20),
                         const SizedBox(width: 8),
-                        Text(
-                          widget.isRequester
-                              ? 'You earned 30 XP for learning!'
-                              : 'You earned 50 XP for teaching!',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
+                        Flexible(
+                          child: Text(
+                            widget.isRequester
+                                ? 'You earned 30 XP for learning!'
+                                : 'You earned 50 XP for teaching!',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ),
                       ],
@@ -1019,32 +1033,27 @@ class _RateExchangeDialogState extends State<RateExchangeDialog> {
             // Actions
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-              child: Row(
+              child: ResponsiveActionRow(
+                minInlineWidth: 280,
+                spacing: 12,
                 children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => Navigator.pop(context),
-                      child: const Text('Skip'),
-                    ),
+                  OutlinedButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text('Skip'),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    flex: 2,
-                    child: ElevatedButton(
-                      onPressed: () {
-                        Navigator.pop(context, {
-                          'rating': _rating,
-                          'review': _reviewController.text.trim(),
-                        });
-                      },
-                      child: const Text('Submit Rating'),
-                    ),
+                  ElevatedButton(
+                    onPressed: () {
+                      Navigator.pop(context, {
+                        'rating': _rating,
+                        'review': _reviewController.text.trim(),
+                      });
+                    },
+                    child: const Text('Submit Rating'),
                   ),
                 ],
               ),
             ),
-          ],
-        ),
+        ],
       ),
     );
   }

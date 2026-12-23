@@ -1,4 +1,6 @@
 import '../../core/design_system/scenes.dart';
+import '../../utils/responsive.dart';
+import '../../widgets/responsive_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
@@ -183,9 +185,12 @@ class Dashboard extends StatelessWidget {
         listenable: h,
         builder: (c, _) => RefreshIndicator(
           onRefresh: h.load,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(18, 14, 18, 28),
-            children: [
+          child: ResponsiveContainer(
+            maxWidth: 1120,
+            padding: EdgeInsets.zero,
+            child: ListView(
+              padding: Responsive.pagePadding(c).copyWith(top: 14, bottom: 28),
+              children: [
               previewNote(h),
               StudioHero(
                 h.premium ? 'PREMIUM MEMBER' : 'SKILL EXCHANGE',
@@ -302,6 +307,7 @@ class Dashboard extends StatelessWidget {
                 onTap: () => select(2),
               ),
             ],
+          ),
           ),
         ),
       ),

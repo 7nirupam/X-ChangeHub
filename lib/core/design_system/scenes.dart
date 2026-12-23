@@ -18,64 +18,69 @@ class FeaturePanel extends StatelessWidget {
   final String? label;
   final VoidCallback? onTap;
   @override
-  Widget build(BuildContext context) => Material(
-    color: [mint, peach, sky, sun][scene.index],
-    borderRadius: BorderRadius.circular(26),
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final compact = constraints.maxWidth < 360;
+      return Material(
+        color: [mint, peach, sky, sun][scene.index],
+        borderRadius: BorderRadius.circular(26),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: EdgeInsets.all(compact ? 14 : 18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: const TextStyle(
-                          fontSize: 22,
-                          height: 1.08,
-                          letterSpacing: -.5,
-                          color: midnight,
-                          fontWeight: FontWeight.w900,
-                        ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            style: TextStyle(
+                              fontSize: compact ? 19 : 22,
+                              height: 1.08,
+                              letterSpacing: -.5,
+                              color: midnight,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            subtitle,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              height: 1.3,
+                              color: midnight,
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 8),
-                      Text(
-                        subtitle,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          height: 1.3,
-                          color: midnight,
-                        ),
-                      ),
-                    ],
+                    ),
+                    const SizedBox(width: 8),
+                    CustomPaint(
+                      size: compact ? const Size(66, 70) : const Size(88, 92),
+                      painter: ScenePainter(scene),
+                    ),
+                  ],
+                ),
+                if (label != null) ...[
+                  const SizedBox(height: 14),
+                  FilledButton.icon(
+                    onPressed: onTap,
+                    icon: const Icon(Icons.arrow_forward_rounded),
+                    label: Text(label!),
                   ),
-                ),
-                const SizedBox(width: 8),
-                CustomPaint(
-                  size: const Size(88, 92),
-                  painter: ScenePainter(scene),
-                ),
+                ],
               ],
             ),
-            if (label != null) ...[
-              const SizedBox(height: 14),
-              FilledButton.icon(
-                onPressed: onTap,
-                icon: const Icon(Icons.arrow_forward_rounded),
-                label: Text(label!),
-              ),
-            ],
-          ],
+          ),
         ),
-      ),
-    ),
+      );
+    },
   );
 }
 
@@ -206,7 +211,10 @@ class SceneEmpty extends StatelessWidget {
   Widget build(BuildContext context) => Center(
     child: SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(18, 24, 18, 90),
-      child: FeaturePanel(scene, title, detail, label: action, onTap: tap),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 560),
+        child: FeaturePanel(scene, title, detail, label: action, onTap: tap),
+      ),
     ),
   );
 }

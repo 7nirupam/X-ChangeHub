@@ -2,14 +2,16 @@ import 'package:flutter/material.dart';
 import 'hub.dart';
 import 'illustration.dart';
 import '../../config/theme.dart';
+import '../../utils/responsive.dart';
 
 class AuthLayout extends StatelessWidget {
  const AuthLayout({super.key,required this.child});
  final Widget child;
  @override
  Widget build(BuildContext context)=>LayoutBuilder(builder:(context,box){
- final wide=box.maxWidth>=880;
- final form=Center(child:SingleChildScrollView(padding:const EdgeInsets.all(24),child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:420),child:Column(children:[
+ final wide=box.maxWidth>=ResponsiveBreakpoints.laptopMin;
+ final pad=box.maxWidth<=ResponsiveBreakpoints.smallMobileMax?16.0:24.0;
+ final form=Center(child:SingleChildScrollView(padding:EdgeInsets.all(pad),child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:420),child:Column(children:[
  const Brand(),const SizedBox(height:20),
  if(!wide && box.maxHeight>580)...[const Art(size:104),const SizedBox(height:16)],
  child]))));

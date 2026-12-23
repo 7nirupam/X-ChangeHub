@@ -1,4 +1,5 @@
 import '../../core/design_system/scenes.dart';
+import '../../widgets/responsive_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:intl/intl.dart';
@@ -72,9 +73,13 @@ class _BrowseLearningRequestsScreenState
             );
           }
 
-          return ListView.builder(
-            padding: const EdgeInsets.all(16),
+          return ResponsiveCardGrid(
             itemCount: snapshot.data!.length,
+            maxWidth: 1200,
+            tabletColumns: 2,
+            laptopColumns: 2,
+            desktopColumns: 2,
+            runSpacing: 0,
             itemBuilder: (context, index) {
               final request = snapshot.data![index];
               return _buildRequestCard(request);
