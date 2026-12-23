@@ -51,8 +51,8 @@ void main() {
     await t.pageBack();
     await t.pumpAndSettle();
     await tap('Learn');
-    await tap('Premium · ₹499');
-    await tap('Simulate payment · ₹499');
+    await tap('Premium · ₹299');
+    await tap('Simulate payment · ₹299');
     await t.pump(const Duration(seconds: 5));
     await t.pumpAndSettle();
     await tap('Build my roadmap');

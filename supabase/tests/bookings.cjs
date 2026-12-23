@@ -35,12 +35,12 @@ module.exports = async ({db,staff,a,b,c,inbox,first,post}) => {
     await attach(late.id,"order_L");
     await db.query("update payments set hold_until=now() where id=$1",[late.id]);
     assert.equal((await finish(late.id,"order_L","pay_L")).state,"review");
-    const plan=await value("start_purchase($1,'premium',true,49900,true)",b);
+    const plan=await value("start_purchase($1,'premium',true,29900,true)",b);
     await attach(plan.id,"order_P");
-    assert.equal((await finish(plan.id,"order_P","pay_P",49900)).state,"captured");
+    assert.equal((await finish(plan.id,"order_P","pay_P",29900)).state,"captured");
     const expiry=()=>value("expires_at::text from subscriptions where user_id=$1",b);
     const initial=await expiry();
-    await finish(plan.id,"order_P","pay_P",49900);
+    await finish(plan.id,"order_P","pay_P",29900);
     assert.equal(await expiry(),initial);
     const flag={action:"flagPost",id:first.id,message:"Spam"};
     assert.ok((await inbox(b,flag)).received);

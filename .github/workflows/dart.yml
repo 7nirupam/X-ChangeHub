@@ -61,7 +61,7 @@ jobs:
           java-version: 25
       - run: npm ci --ignore-scripts && npm audit --audit-level=high
         working-directory: tools/rules
-      - run: npx --yes firebase-tools@16.0.0 emulators:exec --project demo-xchangehub --only firestore --config firebase.emulator.json 'node tools/rules/completion.mjs && node tools/rules/registration.mjs firestore.rules tools/rules/candidate.rules && node tools/rules/check.mjs'
+      - run: npx --yes firebase-tools@16.0.0 emulators:exec --project demo-xchangehub --only auth,firestore --config firebase.account.json 'node tools/rules/account.mjs && node tools/rules/completion.mjs && node tools/rules/registration.mjs firestore.rules tools/rules/candidate.rules && node tools/rules/check.mjs'
   secrets:
     runs-on: ubuntu-latest
     timeout-minutes: 6

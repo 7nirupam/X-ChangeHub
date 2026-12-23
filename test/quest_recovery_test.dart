@@ -96,11 +96,26 @@ void main() {
     }
 
     await show(FakeHub('a', passed: true));
+    await t.scrollUntilVisible(
+      find.byType(TextField),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
     await t.enterText(find.byType(TextField), 'My CI example');
     await t.pumpAndSettle();
     await show(FakeHub('a', passed: true));
+    await t.scrollUntilVisible(
+      find.byType(TextField),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('My CI example'), findsOneWidget);
     await show(FakeHub('b', passed: true));
+    await t.scrollUntilVisible(
+      find.byType(TextField),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('My CI example'), findsNothing);
     await show(FakeHub('a', stage: 5, lesson: false));
     expect(find.text('ALL BADGES EARNED'), findsOneWidget);

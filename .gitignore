@@ -80,3 +80,7 @@ ZOHO_REFRESH_TOKEN*
 serviceAccountKey.json
 service-account*.json
 *-firebase-adminsdk-*.json
+
+# Generated build and temporary files
+/android/build/
+/supabase/.temp/

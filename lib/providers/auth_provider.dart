@@ -26,6 +26,7 @@ class AuthProvider with ChangeNotifier {
   void _init() {
     _authService.authStateChanges.listen((User? firebaseUser) async {
       if (firebaseUser != null) {
+        if (_isLoading) return;
         await loadCurrentUser();
       } else {
         _currentUser = null;
@@ -36,7 +37,9 @@ class AuthProvider with ChangeNotifier {
 
   Future<void> loadCurrentUser() async {
     try {
-      _currentUser = await _userService.getCurrentUser();
+      final member = await _userService.getCurrentUser();
+      if (_isLoading || member?.uid != _authService.currentUser?.uid) return;
+      _currentUser = member;
       notifyListeners();
     } catch (e) {
       _error = e.toString();
@@ -113,6 +116,8 @@ class AuthProvider with ChangeNotifier {
   }
 
   Future<bool> signIn({
+    Future<String?> Function()? askCode,
+    Future<List<String>?> Function()? completeProfile,
     required String email,
     required String password,
   }) async {
@@ -122,6 +127,8 @@ class AuthProvider with ChangeNotifier {
       notifyListeners();
 
       _currentUser = await _authService.signInWithEmail(
+        askCode: askCode,
+        completeProfile: completeProfile,
         email: email,
         password: password,
       );

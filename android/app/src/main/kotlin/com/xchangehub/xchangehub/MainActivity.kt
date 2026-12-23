@@ -10,6 +10,30 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    private var eventChannel: MethodChannel? = null
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        intent.getStringExtra("group_event")?.let {
+            eventChannel?.invokeMethod("invitation", it)
+            intent.removeExtra("group_event")
+        }
+    }
+
+    private fun cameraSizes(front: Boolean): List<Int> {
+        val manager = getSystemService(CAMERA_SERVICE) as android.hardware.camera2.CameraManager
+        val facing = if (front) android.hardware.camera2.CameraCharacteristics.LENS_FACING_FRONT
+                     else android.hardware.camera2.CameraCharacteristics.LENS_FACING_BACK
+        for (id in manager.cameraIdList) {
+            val info = manager.getCameraCharacteristics(id)
+            if (info.get(android.hardware.camera2.CameraCharacteristics.LENS_FACING) != facing) continue
+            val map = info.get(android.hardware.camera2.CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP) ?: continue
+            val sizes = map.getOutputSizes(android.graphics.SurfaceTexture::class.java) ?: continue
+            return sizes.filter { it.width * 9 == it.height * 16 }.map { it.height }
+        }
+        return emptyList()
+    }
+
     private val authChanges = com.google.firebase.auth.FirebaseAuth.AuthStateListener { HubPush.sync(applicationContext) }
     override fun onResume() {
         super.onResume()
@@ -33,6 +57,17 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        eventChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "xchangehub/events")
+        eventChannel?.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "invitation" -> {
+                    result.success(intent.getStringExtra("group_event"))
+                    intent.removeExtra("group_event")
+                }
+                "cameraSizes" -> result.success(runCatching { cameraSizes(call.arguments == true) }.getOrDefault(emptyList()))
+                else -> result.notImplemented()
+            }
+        }
         if (com.google.firebase.FirebaseApp.getApps(this).isNotEmpty())
             com.google.firebase.auth.FirebaseAuth.getInstance().addAuthStateListener(authChanges)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "xchangehub/push")

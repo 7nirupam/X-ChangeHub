@@ -1,5 +1,6 @@
 import '../../core/design_system/scenes.dart';
 import 'members.dart';
+import '../growth/events.dart';
 import 'announcements.dart';
 import 'operations.dart';
 import 'dart:convert';
@@ -63,6 +64,13 @@ class _Gate extends State<AccountGate> {
       if (mounted)
         setState(() {
           access = result['access'];
+          if (invitation != null && ['admin', 'member'].contains(access)) {
+            final id = invitation;
+            invitation = null;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) events(context, id: id);
+            });
+          }
           if (refresh && access == 'verify')
             note =
                 'Verification is still pending. Open the link in your inbox first.';
@@ -342,6 +350,16 @@ class _Console extends State<StaffConsole> {
           constraints: const BoxConstraints(maxWidth: 780),
           child: Column(
             children: [
+              if (index == 2)
+                ListTile(
+                  leading: const Icon(Icons.live_tv_rounded),
+                  title: const Text('Group events'),
+                  subtitle: const Text(
+                    'Schedule a meetup, conference or live stream',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => events(c, admin: true),
+                ),
               if (busy) const LinearProgressIndicator(),
               if (error != null)
                 Padding(padding: const EdgeInsets.all(18), child: Text(error!)),
@@ -535,6 +553,8 @@ class _Editor extends State<StaffEditor> {
     'Career path',
     'Workshop',
     'Meetup',
+    'Conference',
+    'Live stream',
     'Mentorship',
     'Training',
     'Announcement',
@@ -567,6 +587,11 @@ class _Editor extends State<StaffEditor> {
   @override
   Widget build(BuildContext c) {
     final ticket = widget.ticket;
+    if (!ticket &&
+        row['id'] == null &&
+        ['Meetup', 'Conference', 'Live stream'].contains(row['kind'])) {
+      return ScheduleEvent(initialKind: row['kind'], fromEditor: true);
+    }
     return Scaffold(
       appBar: AppBar(
         title: Text(ticket ? 'Reply to ticket' : 'Premium content'),
@@ -585,9 +610,15 @@ class _Editor extends State<StaffEditor> {
               DropdownButtonFormField<String>(
                 initialValue: row['kind'] ?? kinds.first,
                 items: kinds
+                    .where(
+                      (k) =>
+                          row['id'] == null ||
+                          k == row['kind'] ||
+                          !['Meetup', 'Conference', 'Live stream'].contains(k),
+                    )
                     .map((k) => DropdownMenuItem(value: k, child: Text(k)))
                     .toList(),
-                onChanged: (k) => row['kind'] = k,
+                onChanged: (k) => setState(() => row['kind'] = k),
                 onSaved: (k) => row['kind'] = k,
                 decoration: const InputDecoration(labelText: 'Category'),
               ),

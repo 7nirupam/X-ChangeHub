@@ -54,6 +54,8 @@ class _TestAuthProvider extends ChangeNotifier implements AuthProvider {
 
   @override
   Future<bool> signIn({
+    Future<String?> Function()? askCode,
+    Future<List<String>?> Function()? completeProfile,
     required String email,
     required String password,
   }) async {

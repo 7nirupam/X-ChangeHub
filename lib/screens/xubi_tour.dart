@@ -218,7 +218,7 @@ class _TourState extends State<XubiTour> {
                                                         child: child,
                                                       ),
                                                   child: CustomPaint(
-                                                    painter: _Xubi(i),
+                                                    painter: XubiPainter(i),
                                                   ),
                                                 ),
                                           ),
@@ -366,8 +366,8 @@ class _TourState extends State<XubiTour> {
 }
 
 // Rounded enamel shell, expressive visor and X-shaped chest badge.
-class _Xubi extends CustomPainter {
-  const _Xubi(this.step);
+class XubiPainter extends CustomPainter {
+  const XubiPainter(this.step);
   final int step;
   @override
   void paint(Canvas c, Size s) {
@@ -491,5 +491,5 @@ class _Xubi extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Xubi oldDelegate) => step != oldDelegate.step;
+  bool shouldRepaint(XubiPainter oldDelegate) => step != oldDelegate.step;
 }

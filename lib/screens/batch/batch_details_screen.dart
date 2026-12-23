@@ -2,7 +2,7 @@ import '../../core/design_system/scenes.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:intl/intl.dart';
-import '../../services/studio.dart';
+import '../growth/room.dart';
 import '../../config/theme.dart';
 import '../../models/batch_model.dart';
 import '../../services/batch_service.dart';
@@ -210,7 +210,7 @@ class _BatchDetailsScreenState extends State<BatchDetailsScreen> {
 
                   if (isEnrolled || isTutor)
                     ElevatedButton.icon(
-                      onPressed: () => openStudio(context, 'batch', _batch!.id),
+                      onPressed: () => study(context, 'batch', _batch!.id),
                       icon: const Icon(Icons.video_call),
                       label: const Text('Join video'),
                     ),

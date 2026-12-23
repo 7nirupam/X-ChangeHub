@@ -21,7 +21,6 @@ for(const [i,file] of process.argv.slice(2).entries()){
    } else assert.equal((await tx.get(profile)).exists(),false);
    tx.set(profile,data);
  });
-
  // Unauthenticated reads of /users and collection listing of /usernames must fail
  await assertFails(getDoc(doc(anonDb,'users/signup')));
  await assertFails(getDocs(collection(anonDb,'users')));

@@ -6,6 +6,7 @@ import '../../models/batch_model.dart';
 import '../../services/batch_service.dart';
 import 'batch_details_screen.dart';
 import 'create_batch_screen.dart';
+import '../growth/events.dart';
 
 class BrowseBatchesScreen extends StatefulWidget {
   const BrowseBatchesScreen({super.key});
@@ -22,6 +23,20 @@ class _BrowseBatchesScreenState extends State<BrowseBatchesScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Mini Group Activities'),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(68),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+            child: SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                icon: const Icon(Icons.live_tv),
+                label: const Text('Live events & RSVP'),
+                onPressed: () => events(context),
+              ),
+            ),
+          ),
+        ),
         actions: [
           IconButton(
             icon: const Icon(Icons.add_circle_outline),

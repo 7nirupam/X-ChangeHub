@@ -65,6 +65,11 @@ export async function purchase(user: string, b: any, admin = false) {
       !(b.plan ? /^[\w-]{1,80}$/ : /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i)
         .test(b.product)
     ) return reply(400);
+    // Reject outdated client quotes before reserving an order. Existing
+    // payments are still verified against the amount on their receipt.
+    if (b.plan && (b.product !== "premium" || b.quoted !== 29900)) {
+      return reply(200, { state: "unavailable" });
+    }
     const trial = isolated && admin && enabled && b.plan;
     const record = trial
       ? await api("/rest/v1/rpc/trial_order", "POST", {
@@ -83,6 +88,10 @@ export async function purchase(user: string, b: any, admin = false) {
       return reply(403);
     }
     if (record.state === "limited") return reply(429);
+    if (
+      ["checkout", "create"].includes(record.state) &&
+      record.amount !== b.quoted
+    ) return reply(409);
     if (record.state === "checkout") return reply(200, { ...record, key });
     if (record.state !== "create") return reply(200, record);
     const order = await gateway("orders", {
