@@ -1,3 +1,5 @@
+import 'package:xchangehub/screens/growth/room.dart';
+import 'package:agora_rtc_engine/agora_rtc_engine.dart' show OrientationMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -65,6 +67,29 @@ class EventHub extends Growth {
 }
 
 void main() {
+  test(
+    'Stage fixes the transmitted frame at portrait or widescreen for every quality',
+    () {
+      for (final n in [480, 720, 1080, 1440, 2160]) {
+        final portrait = streamEncoder(n, false), wide = streamEncoder(n, true);
+        expect(
+          portrait.orientationMode,
+          OrientationMode.orientationModeFixedPortrait,
+        );
+        expect(
+          wide.orientationMode,
+          OrientationMode.orientationModeFixedLandscape,
+        );
+        expect(
+          portrait.dimensions!.width! * 16,
+          portrait.dimensions!.height! * 9,
+        );
+        expect(wide.dimensions!.width, portrait.dimensions!.height);
+        expect(wide.dimensions!.height, portrait.dimensions!.width);
+      }
+    },
+  );
+
   testWidgets(
     'Permanent presenter always sees streaming control without an event grant',
     (t) async {
@@ -175,6 +200,9 @@ void main() {
       await t.tap(find.text('Start streaming'));
       await t.pumpAndSettle();
       expect(find.textContaining('4K'), findsOneWidget);
+      await t.tap(find.text('16:9 wide'));
+      await t.pumpAndSettle();
+      expect(find.text('9:16 portrait'), findsOneWidget);
       expect(h.calls.contains('grant'), isFalse);
       await t.pumpWidget(const SizedBox());
     },

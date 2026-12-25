@@ -23,6 +23,21 @@ void study(BuildContext c, String kind, String id) {
   );
 }
 
+VideoEncoderConfiguration streamEncoder(int height, bool wide) {
+  final short = height == 480 ? 450 : height;
+  final long = short * 16 ~/ 9;
+  return VideoEncoderConfiguration(
+    dimensions: VideoDimensions(
+      width: wide ? long : short,
+      height: wide ? short : long,
+    ),
+    frameRate: 30,
+    orientationMode: wide
+        ? OrientationMode.orientationModeFixedLandscape
+        : OrientationMode.orientationModeFixedPortrait,
+  );
+}
+
 class StudyRoom extends StatefulWidget {
   const StudyRoom(
     this.h,
@@ -31,8 +46,10 @@ class StudyRoom extends StatefulWidget {
     super.key,
     this.host = false,
     this.height = 1080,
+    this.initialWide = false,
   });
   final int height;
+  final bool initialWide;
   final Growth h;
   final String kind, id;
   final bool host;
@@ -169,6 +186,39 @@ class _StudyRoomState extends State<StudyRoom> with WidgetsBindingObserver {
     }
   }
 
+  late bool wide = widget.initialWide;
+  bool full = false, changing = false;
+  int encoded = 720;
+  void fullscreen(bool value) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() => full = value);
+    unawaited(
+      SystemChrome.setEnabledSystemUIMode(
+        value ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge,
+      ),
+    );
+  }
+
+  Future<void> flipRatio() async {
+    if (changing || stopped || engine == null) return;
+    setState(() => changing = true);
+    try {
+      await engine!.setVideoEncoderConfiguration(streamEncoder(encoded, !wide));
+      if (mounted) setState(() => wide = !wide);
+    } catch (_) {
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Could not change the frame. Try a lower resolution.',
+            ),
+          ),
+        );
+    } finally {
+      if (mounted) setState(() => changing = false);
+    }
+  }
+
   bool front = true;
   int maximum = 1080;
   Future<void> configureCamera(RtcEngine rtc, int target) async {
@@ -202,11 +252,14 @@ class _StudyRoomState extends State<StudyRoom> with WidgetsBindingObserver {
             ),
           );
         await rtc.setVideoEncoderConfiguration(
-          VideoEncoderConfiguration(
-            dimensions: VideoDimensions(width: w, height: h),
-            frameRate: 30,
-          ),
+          stage
+              ? streamEncoder(h, wide)
+              : VideoEncoderConfiguration(
+                  dimensions: VideoDimensions(width: w, height: h),
+                  frameRate: 30,
+                ),
         );
+        encoded = h;
         break;
       } catch (_) {
         if (h == 480) rethrow;
@@ -285,6 +338,10 @@ class _StudyRoomState extends State<StudyRoom> with WidgetsBindingObserver {
 
   void stop() {
     if (stopped) return;
+    if (full) {
+      full = false;
+      unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
+    }
     stopped = true;
     renew?.cancel();
     ticker?.cancel();
@@ -317,180 +374,299 @@ class _StudyRoomState extends State<StudyRoom> with WidgetsBindingObserver {
         child: Icon(Icons.videocam_off, color: Colors.white, size: 40),
       );
     if (camera != null) return Center(child: CameraPreview(camera!));
-    return AgoraVideoView(
+    final view = AgoraVideoView(
       controller: VideoViewController(
         rtcEngine: engine!,
         canvas: const VideoCanvas(uid: 0),
       ),
     );
+    return stage
+        ? Center(
+            child: AspectRatio(
+              aspectRatio: wide ? 16 / 9 : 9 / 16,
+              child: view,
+            ),
+          )
+        : view;
   }
 
   @override
-  Widget build(BuildContext c) => Scaffold(
-    backgroundColor: const Color(0xff161832),
-    appBar: AppBar(
+  Widget build(BuildContext c) => PopScope(
+    canPop: !full,
+    onPopInvokedWithResult: (popped, _) {
+      if (!popped && full) fullscreen(false);
+    },
+    child: Scaffold(
       backgroundColor: const Color(0xff161832),
-      foregroundColor: Colors.white,
-      title: Text(
-        stage ? 'Live event' : 'Study room',
-        style: const TextStyle(color: Colors.white),
-      ),
-    ),
-    body: SafeArea(
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(
-              simulated
-                  ? 'TEST · ${audience ? "Audience preview" : "Local camera only"} · No call'
-                  : audience
-                  ? 'Viewer · Camera and microphone off'
-                  : '${stage ? "Presenter" : "Study session"} · ${actual.isEmpty ? "Connecting" : actual}',
-              style: const TextStyle(color: Colors.white70),
-            ),
-          ),
-          Expanded(
-            child: error != null
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Text(
-                        error!,
-                        style: const TextStyle(color: Colors.white),
+      appBar: full
+          ? null
+          : AppBar(
+              actions: [
+                if (stage && connected && !stopped)
+                  if (audience)
+                    IconButton(
+                      tooltip: 'Fullscreen',
+                      onPressed: () => fullscreen(true),
+                      icon: const Icon(Icons.fullscreen),
+                    )
+                  else
+                    TextButton.icon(
+                      style: TextButton.styleFrom(
+                        foregroundColor: Colors.white,
                       ),
+                      onPressed: changing ? null : flipRatio,
+                      icon: const Icon(Icons.aspect_ratio),
+                      label: Text(wide ? '16:9' : '9:16'),
                     ),
-                  )
-                : !connected
-                ? const Center(child: CircularProgressIndicator())
-                : audience && remote.isEmpty
-                ? const Center(
-                    child: Text(
-                      'Waiting for the host',
-                      style: TextStyle(color: Colors.white),
-                    ),
-                  )
-                : stage && (audience ? remote.length == 1 : remote.isEmpty)
-                ? audience
-                      ? AgoraVideoView(
-                          controller: VideoViewController.remote(
-                            rtcEngine: engine!,
-                            canvas: VideoCanvas(
-                              uid: remote.first,
-                              renderMode: RenderModeType.renderModeFit,
-                            ),
-                            connection: RtcConnection(channelId: channel),
-                          ),
-                        )
-                      : local()
-                : GridView.count(
-                    crossAxisCount: remote.isEmpty || audience ? 1 : 2,
-                    childAspectRatio: 0.8,
-                    children: [
-                      if (!audience) local(),
-                      for (final uid in remote)
-                        AgoraVideoView(
-                          controller: VideoViewController.remote(
-                            rtcEngine: engine!,
-                            canvas: VideoCanvas(uid: uid),
-                            connection: RtcConnection(channelId: channel),
-                          ),
-                        ),
-                    ],
-                  ),
-          ),
-          if (stage && connected && !stopped)
-            Expanded(
-              child: EventChat(
-                widget.h,
-                widget.id,
-                onAccess: (d) {
-                  if (stopped || !mounted) return;
-                  if (d['host'] != widget.host) {
-                    end(
-                      'Role changed. Reopen the event to join with your new role.',
-                    );
-                    return;
-                  }
-                  final lock = d['muted'] == true;
-                  if (lock != forcedMute) {
-                    if (lock) engine?.muteLocalAudioStream(true);
-                    setState(() {
-                      forcedMute = lock;
-                      muted = true;
-                    });
-                    if (!lock)
-                      end('Microphone access restored. Rejoin to use it.');
-                  }
-                },
+              ],
+              backgroundColor: const Color(0xff161832),
+              foregroundColor: Colors.white,
+              title: Text(
+                stage ? 'Live event' : 'Study room',
+                style: const TextStyle(color: Colors.white),
               ),
             ),
-          if (!stage && error == null)
-            Text(
-              unlimited
-                  ? '${clockTime(elapsed)} · Unlimited'
-                  : '${clockTime(remaining)} remaining today',
-              style: const TextStyle(color: Colors.white, fontSize: 17),
-            ),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Wrap(
-              alignment: WrapAlignment.center,
-              spacing: 12,
-              runSpacing: 8,
+      body: SafeArea(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Column(
               children: [
-                if (connected && !audience && !stopped) ...[
-                  if (!simulated)
-                    IconButton(
-                      tooltip: 'Switch camera',
-                      onPressed: changeCamera,
-                      icon: const Icon(Icons.cameraswitch, color: Colors.white),
+                if (!full && (!stage || MediaQuery.sizeOf(c).height > 500))
+                  Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Text(
+                      simulated
+                          ? 'TEST · ${audience ? "Audience preview" : "Local camera only"} · No call'
+                          : audience
+                          ? 'Viewer · Camera and microphone off'
+                          : '${stage ? "Presenter" : "Study session"} · ${actual.isEmpty ? "Connecting" : actual}',
+                      style: const TextStyle(color: Colors.white70),
                     ),
-                  if (!simulated)
-                    IconButton.filled(
-                      tooltip: muted ? "Unmute" : "Mute",
-                      style: IconButton.styleFrom(
-                        backgroundColor: const Color(0xffc6baff),
-                        foregroundColor: const Color(0xff191936),
-                      ),
-                      onPressed: forcedMute
-                          ? null
-                          : () {
-                              setState(() => muted = !muted);
-                              engine?.muteLocalAudioStream(muted);
-                            },
-                      icon: Icon(muted ? Icons.mic_off : Icons.mic),
-                    ),
-                  IconButton.filled(
-                    tooltip: video ? "Turn off video" : "Turn on video",
-                    style: IconButton.styleFrom(
-                      backgroundColor: const Color(0xffa3eed7),
-                      foregroundColor: const Color(0xff191936),
-                    ),
-                    onPressed: () {
-                      setState(() => video = !video);
-                      engine?.muteLocalVideoStream(!video);
-                      if (camera != null) {
-                        video
-                            ? camera!.resumePreview()
-                            : camera!.pausePreview();
-                      }
+                  ),
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (c, b) {
+                      final horizontal =
+                          stage &&
+                          (b.maxWidth >= 820 ||
+                              b.maxWidth > b.maxHeight * 1.45);
+                      return Flex(
+                        direction: horizontal ? Axis.horizontal : Axis.vertical,
+                        children: [
+                          Expanded(
+                            flex: horizontal ? 7 : 5,
+                            child: ColoredBox(
+                              color: stage ? Colors.black : Colors.transparent,
+                              child: error != null
+                                  ? Center(
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(24),
+                                        child: Text(
+                                          error!,
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ),
+                                    )
+                                  : !connected
+                                  ? const Center(
+                                      child: CircularProgressIndicator(),
+                                    )
+                                  : audience && remote.isEmpty
+                                  ? const Center(
+                                      child: Text(
+                                        'Waiting for the host',
+                                        style: TextStyle(color: Colors.white),
+                                      ),
+                                    )
+                                  : stage &&
+                                        (audience
+                                            ? remote.length == 1
+                                            : remote.isEmpty)
+                                  ? audience
+                                        ? AgoraVideoView(
+                                            controller:
+                                                VideoViewController.remote(
+                                                  rtcEngine: engine!,
+                                                  canvas: VideoCanvas(
+                                                    uid: remote.first,
+                                                    renderMode: RenderModeType
+                                                        .renderModeFit,
+                                                  ),
+                                                  connection: RtcConnection(
+                                                    channelId: channel,
+                                                  ),
+                                                ),
+                                          )
+                                        : local()
+                                  : GridView.count(
+                                      crossAxisCount: stage
+                                          ? (horizontal ? 2 : 1)
+                                          : remote.isEmpty
+                                          ? 1
+                                          : 2,
+                                      childAspectRatio: stage ? 16 / 9 : 0.8,
+                                      children: [
+                                        if (!audience) local(),
+                                        for (final uid in remote)
+                                          AgoraVideoView(
+                                            controller:
+                                                VideoViewController.remote(
+                                                  rtcEngine: engine!,
+                                                  canvas: VideoCanvas(
+                                                    uid: uid,
+                                                    renderMode: stage
+                                                        ? RenderModeType
+                                                              .renderModeFit
+                                                        : RenderModeType
+                                                              .renderModeHidden,
+                                                  ),
+                                                  connection: RtcConnection(
+                                                    channelId: channel,
+                                                  ),
+                                                ),
+                                          ),
+                                      ],
+                                    ),
+                            ),
+                          ),
+                          if (stage && connected && !stopped)
+                            Expanded(
+                              flex: full
+                                  ? 0
+                                  : horizontal
+                                  ? 3
+                                  : 4,
+                              child: Offstage(
+                                offstage: full,
+                                child: SizedBox(
+                                  width: full ? b.maxWidth : null,
+                                  height: full ? b.maxHeight : null,
+                                  child: EventChat(
+                                    widget.h,
+                                    widget.id,
+                                    onAccess: (d) {
+                                      if (stopped || !mounted) return;
+                                      if (d['host'] != widget.host) {
+                                        end(
+                                          'Role changed. Reopen the event to join with your new role.',
+                                        );
+                                        return;
+                                      }
+                                      final lock = d['muted'] == true;
+                                      if (lock != forcedMute) {
+                                        if (lock)
+                                          engine?.muteLocalAudioStream(true);
+                                        setState(() {
+                                          forcedMute = lock;
+                                          muted = true;
+                                        });
+                                        if (!lock)
+                                          end(
+                                            'Microphone access restored. Rejoin to use it.',
+                                          );
+                                      }
+                                    },
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      );
                     },
-                    icon: Icon(video ? Icons.videocam : Icons.videocam_off),
                   ),
-                ],
-                FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: Colors.red.shade700,
-                  ),
-                  onPressed: () => Navigator.pop(c),
-                  icon: const Icon(Icons.call_end),
-                  label: const Text('Leave'),
                 ),
+                if (!stage && error == null)
+                  Text(
+                    unlimited
+                        ? '${clockTime(elapsed)} · Unlimited'
+                        : '${clockTime(remaining)} remaining today',
+                    style: const TextStyle(color: Colors.white, fontSize: 17),
+                  ),
+                if (!full)
+                  Padding(
+                    padding: EdgeInsets.all(stage ? 6 : 16),
+                    child: Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: 12,
+                      runSpacing: 8,
+                      children: [
+                        if (connected && !audience && !stopped) ...[
+                          if (!simulated)
+                            IconButton(
+                              tooltip: 'Switch camera',
+                              onPressed: changing ? null : changeCamera,
+                              icon: const Icon(
+                                Icons.cameraswitch,
+                                color: Colors.white,
+                              ),
+                            ),
+                          if (!simulated)
+                            IconButton.filled(
+                              tooltip: muted ? "Unmute" : "Mute",
+                              style: IconButton.styleFrom(
+                                backgroundColor: const Color(0xffc6baff),
+                                foregroundColor: const Color(0xff191936),
+                              ),
+                              onPressed: forcedMute
+                                  ? null
+                                  : () {
+                                      setState(() => muted = !muted);
+                                      engine?.muteLocalAudioStream(muted);
+                                    },
+                              icon: Icon(muted ? Icons.mic_off : Icons.mic),
+                            ),
+                          IconButton.filled(
+                            tooltip: video ? "Turn off video" : "Turn on video",
+                            style: IconButton.styleFrom(
+                              backgroundColor: const Color(0xffa3eed7),
+                              foregroundColor: const Color(0xff191936),
+                            ),
+                            onPressed: () {
+                              setState(() => video = !video);
+                              engine?.muteLocalVideoStream(!video);
+                              if (camera != null) {
+                                video
+                                    ? camera!.resumePreview()
+                                    : camera!.pausePreview();
+                              }
+                            },
+                            icon: Icon(
+                              video ? Icons.videocam : Icons.videocam_off,
+                            ),
+                          ),
+                        ],
+                        FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: Colors.red.shade700,
+                          ),
+                          onPressed: () => Navigator.pop(c),
+                          icon: const Icon(Icons.call_end),
+                          label: const Text('Leave'),
+                        ),
+                      ],
+                    ),
+                  ),
               ],
             ),
-          ),
-        ],
+            if (full)
+              Positioned(
+                top: 8,
+                right: 8,
+                child: IconButton.filled(
+                  tooltip: 'Exit fullscreen',
+                  style: IconButton.styleFrom(
+                    backgroundColor: Colors.black54,
+                    foregroundColor: Colors.white,
+                  ),
+                  onPressed: () => fullscreen(false),
+                  icon: const Icon(Icons.fullscreen_exit),
+                ),
+              ),
+          ],
+        ),
       ),
     ),
   );
