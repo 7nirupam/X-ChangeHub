@@ -1,3 +1,4 @@
+import 'viewer_stub.dart' if (dart.library.js_interop) 'viewer_web.dart';
 import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
 import 'package:firebase_core/firebase_core.dart' show Firebase;
 import '../../core/design_system/scenes.dart';
@@ -213,9 +214,22 @@ class _EventsState extends State<Events> {
   }
 
   Future<void> join(Data e) async {
+    if (kIsWeb) {
+      final hub = context.read<Growth>();
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => browserViewer(hub, e['id'], e['title']),
+        ),
+      );
+      if (mounted) load();
+      return;
+    }
+    bool wide = false;
     int height = 1080;
     if (e['host'] == true) {
       final selected = await showModalBottomSheet<int>(
+        isScrollControlled: true,
         context: context,
         showDragHandle: true,
         builder: (c) => SafeArea(
@@ -226,6 +240,18 @@ class _EventsState extends State<Events> {
                 title: Text('Stream quality'),
                 subtitle: Text(
                   'Choose a maximum. Your camera, connection and encoder determine actual quality.',
+                ),
+              ),
+              StatefulBuilder(
+                builder: (_, update) => Center(
+                  child: SegmentedButton<bool>(
+                    segments: const [
+                      ButtonSegment(value: false, label: Text('9:16 portrait')),
+                      ButtonSegment(value: true, label: Text('16:9 wide')),
+                    ],
+                    selected: {wide},
+                    onSelectionChanged: (v) => update(() => wide = v.first),
+                  ),
                 ),
               ),
               for (final q in [720, 1080, 1440, 2160])
@@ -258,6 +284,7 @@ class _EventsState extends State<Events> {
           e['id'],
           host: e['host'] == true,
           height: height,
+          initialWide: wide,
         ),
       ),
     );
@@ -449,10 +476,6 @@ class _EventsState extends State<Events> {
               if (!host && attending == 'Virtual')
                 if (!live)
                   const Text('Your stream opens at the start time.')
-                else if (kIsWeb)
-                  const Text(
-                    'RSVP saved. Open Mini Group Activities in the mobile app for live video.',
-                  )
                 else
                   FilledButton.icon(
                     onPressed: () => join(e),
