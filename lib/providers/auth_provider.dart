@@ -1,7 +1,10 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../models/user_model.dart';
 import '../services/auth_service.dart';
+import '../services/profile_picture_service.dart';
+import '../services/user_avatar_cache.dart';
 import '../services/user_service.dart';
 
 class AuthProvider with ChangeNotifier {
@@ -148,6 +151,7 @@ class AuthProvider with ChangeNotifier {
     try {
       await _authService.signOut();
       _currentUser = null;
+      UserAvatarCache.clear();
       notifyListeners();
     } catch (e) {
       _error = e.toString();
@@ -178,11 +182,28 @@ class AuthProvider with ChangeNotifier {
     try {
       await _userService.updateUserProfile(user);
       _currentUser = user;
+      UserAvatarCache.set(user.uid, user.profileImageUrl);
       notifyListeners();
     } catch (e) {
       _error = e.toString();
       notifyListeners();
     }
+  }
+
+  /// Uploads processed profile picture bytes to Firebase Storage, persists the
+  /// download URL in Firestore, and notifies listeners immediately.
+  Future<String> uploadProfilePicture(
+    Uint8List imageBytes, {
+    ProfilePictureService? service,
+  }) async {
+    final ProfilePictureService uploader = service ?? ProfilePictureService();
+    final String downloadUrl = await uploader.uploadProfilePicture(imageBytes);
+    if (_currentUser != null) {
+      _currentUser = _currentUser!.copyWith(profileImageUrl: downloadUrl);
+      UserAvatarCache.set(_currentUser!.uid, downloadUrl);
+      notifyListeners();
+    }
+    return downloadUrl;
   }
 
   Future<void> updateSkillsToTeach(List<String> skills) async {

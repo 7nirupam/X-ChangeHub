@@ -17,6 +17,7 @@ import '../video/video_learning_room_screen.dart';
 import '../video/zoho_meeting_room_screen.dart';
 import '../../services/zoho_meeting_service.dart';
 import '../../widgets/review_dialog.dart';
+import '../../widgets/user_avatar.dart';
 import '../../models/review_model.dart';
 
 class ExchangesScreen extends StatefulWidget {
@@ -852,13 +853,13 @@ class ExchangeHeader extends StatelessWidget {
         const SizedBox(height: 12),
         Row(
           children: [
-            CircleAvatar(
+            UserAvatar(
+              userId: learning ? exchange.teacherId : exchange.requesterId,
+              name: name,
+              imageUrl: photo,
+              radius: 20,
               backgroundColor: shade,
               foregroundColor: midnight,
-              backgroundImage: photo != null ? NetworkImage(photo) : null,
-              child: photo == null
-                  ? Text(name.isEmpty ? '?' : name.characters.first)
-                  : null,
             ),
             const SizedBox(width: 12),
             Expanded(

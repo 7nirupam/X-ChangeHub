@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../models/user_model.dart';
 import '../models/portfolio_item_model.dart';
+import 'user_avatar_cache.dart';
 
 class UserService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -12,7 +13,9 @@ class UserService {
     try {
       final doc = await _firestore.collection('users').doc(uid).get();
       if (doc.exists) {
-        return UserModel.fromMap(doc.data()!);
+        final user = UserModel.fromMap(doc.data()!);
+        UserAvatarCache.set(user.uid, user.profileImageUrl);
+        return user;
       }
       return null;
     } catch (e) {
@@ -36,9 +39,18 @@ class UserService {
   Future<void> updateUserProfile(UserModel user) async {
     try {
       await _firestore.collection('users').doc(user.uid).update(user.toMap()..remove('email'));
+      UserAvatarCache.set(user.uid, user.profileImageUrl);
     } catch (e) {
       throw Exception('Failed to update profile: $e');
     }
+  }
+
+  /// Updates only the authenticated user's profile picture download URL.
+  Future<void> updateProfileImageUrl(String uid, String profileImageUrl) async {
+    await _firestore.collection('users').doc(uid).update({
+      'profileImageUrl': profileImageUrl,
+    });
+    UserAvatarCache.set(uid, profileImageUrl);
   }
 
   // Update skills to teach
@@ -78,7 +90,13 @@ class UserService {
           .limit(50)
           .get();
 
-      return query.docs.map((doc) => UserModel.fromMap(doc.data())).toList();
+      final users = query.docs
+          .map((doc) => UserModel.fromMap(doc.data()))
+          .toList();
+      UserAvatarCache.setAll(
+        users.map((u) => (uid: u.uid, profileImageUrl: u.profileImageUrl)),
+      );
+      return users;
     } catch (e) {
       throw Exception('Failed to search users: $e');
     }
@@ -93,7 +111,13 @@ class UserService {
           .limit(limit)
           .get();
 
-      return query.docs.map((doc) => UserModel.fromMap(doc.data())).toList();
+      final users = query.docs
+          .map((doc) => UserModel.fromMap(doc.data()))
+          .toList();
+      UserAvatarCache.setAll(
+        users.map((u) => (uid: u.uid, profileImageUrl: u.profileImageUrl)),
+      );
+      return users;
     } catch (e) {
       throw Exception('Failed to get leaderboard: $e');
     }

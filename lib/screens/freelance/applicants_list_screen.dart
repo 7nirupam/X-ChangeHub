@@ -6,6 +6,7 @@ import '../../services/user_service.dart';
 import '../../config/theme.dart';
 import '../../models/freelance_project_model.dart';
 import '../../models/user_model.dart';
+import '../../widgets/user_avatar.dart';
 
 class ApplicantsListScreen extends StatefulWidget {
   final FreelanceProjectModel project;
@@ -233,17 +234,12 @@ class _ApplicantsListScreenState extends State<ApplicantsListScreen> {
                   const SizedBox(width: 12),
 
                   // Avatar
-                  CircleAvatar(
+                  UserAvatar(
+                    userId: applicant.uid,
+                    name: applicant.fullName,
+                    imageUrl: applicant.profileImageUrl,
                     radius: 30,
-                    backgroundImage: applicant.profileImageUrl != null
-                        ? NetworkImage(applicant.profileImageUrl!)
-                        : null,
-                    child: applicant.profileImageUrl == null
-                        ? Text(
-                            applicant.fullName[0].toUpperCase(),
-                            style: const TextStyle(fontSize: 24),
-                          )
-                        : null,
+                    nameTextStyle: const TextStyle(fontSize: 24),
                   ),
                   const SizedBox(width: 12),
 
@@ -384,17 +380,12 @@ class _ApplicantsListScreenState extends State<ApplicantsListScreen> {
               Center(
                 child: Column(
                   children: [
-                    CircleAvatar(
+                    UserAvatar(
+                      userId: applicant.uid,
+                      name: applicant.fullName,
+                      imageUrl: applicant.profileImageUrl,
                       radius: 50,
-                      backgroundImage: applicant.profileImageUrl != null
-                          ? NetworkImage(applicant.profileImageUrl!)
-                          : null,
-                      child: applicant.profileImageUrl == null
-                          ? Text(
-                              applicant.fullName[0].toUpperCase(),
-                              style: const TextStyle(fontSize: 40),
-                            )
-                          : null,
+                      nameTextStyle: const TextStyle(fontSize: 40),
                     ),
                     const SizedBox(height: 12),
                     Text(

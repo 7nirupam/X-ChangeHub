@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../config/theme.dart';
 import '../../models/batch_model.dart';
 import '../../services/batch_service.dart';
+import '../../widgets/user_avatar.dart';
 import 'batch_details_screen.dart';
 import 'create_batch_screen.dart';
 import '../growth/events.dart';
@@ -122,17 +123,11 @@ class _BrowseBatchesScreenState extends State<BrowseBatchesScreen> {
               // Header with tutor info
               Row(
                 children: [
-                  CircleAvatar(
-                    backgroundImage: batch.tutorImageUrl != null
-                        ? NetworkImage(batch.tutorImageUrl!)
-                        : null,
-                    child: batch.tutorImageUrl == null
-                        ? Text(
-                            batch.tutorName.isEmpty
-                                ? '?'
-                                : batch.tutorName.characters.first,
-                          )
-                        : null,
+                  UserAvatar(
+                    userId: batch.tutorId,
+                    name: batch.tutorName,
+                    imageUrl: batch.tutorImageUrl,
+                    radius: 20,
                   ),
                   const SizedBox(width: 12),
                   Expanded(

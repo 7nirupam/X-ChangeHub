@@ -4,6 +4,7 @@ import '../../config/theme.dart';
 import '../../models/user_model.dart';
 import '../../models/skill_exchange_model.dart';
 import 'responsive_layout.dart';
+import 'user_avatar.dart';
 
 /// Dialog for sending an exchange request to another user
 class RequestExchangeDialog extends StatefulWidget {
@@ -51,19 +52,14 @@ class _RequestExchangeDialogState extends State<RequestExchangeDialog> {
             ),
             child: Column(
               children: [
-                CircleAvatar(
+                UserAvatar(
+                  userId: widget.teacher.uid,
+                  name: widget.teacher.fullName,
+                  imageUrl: widget.teacher.profileImageUrl,
                   radius: 40,
-                    backgroundImage: widget.teacher.profileImageUrl != null
-                        ? NetworkImage(widget.teacher.profileImageUrl!)
-                        : null,
-                    child: widget.teacher.profileImageUrl == null
-                        ? Text(
-                            widget.teacher.fullName[0].toUpperCase(),
-                            style: const TextStyle(fontSize: 32),
-                          )
-                        : null,
-                  ),
-                  const SizedBox(height: 12),
+                  nameTextStyle: const TextStyle(fontSize: 32),
+                ),
+                const SizedBox(height: 12),
                   Text(
                     'Request Exchange with',
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(

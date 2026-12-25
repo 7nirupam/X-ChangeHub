@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../models/user_model.dart';
 import '../../services/user_service.dart';
 import '../../config/theme.dart';
+import '../../widgets/user_avatar.dart';
 
 class LeaderboardScreen extends StatefulWidget {
   final Future<List<UserModel>> Function()? load;
@@ -86,18 +87,13 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
       children: [
         if (rank == 1)
           const Icon(Icons.emoji_events_rounded, color: sun, size: 28),
-        CircleAvatar(
+        UserAvatar(
+          userId: user.uid,
+          name: user.fullName,
+          imageUrl: user.profileImageUrl,
           radius: 26,
           foregroundColor: midnight,
           backgroundColor: color,
-          backgroundImage: user.profileImageUrl == null
-              ? null
-              : NetworkImage(user.profileImageUrl!),
-          child: user.profileImageUrl == null
-              ? Text(
-                  user.fullName.isEmpty ? '?' : user.fullName.characters.first,
-                )
-              : null,
         ),
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),

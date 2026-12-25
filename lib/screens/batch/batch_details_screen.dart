@@ -6,6 +6,7 @@ import '../growth/room.dart';
 import '../../config/theme.dart';
 import '../../models/batch_model.dart';
 import '../../services/batch_service.dart';
+import '../../widgets/user_avatar.dart';
 
 class BatchDetailsScreen extends StatefulWidget {
   final String batchId;
@@ -157,18 +158,12 @@ class _BatchDetailsScreenState extends State<BatchDetailsScreen> {
               padding: const EdgeInsets.fromLTRB(18, 12, 18, 0),
               child: Card(
                 child: ListTile(
-                  leading: CircleAvatar(
+                  leading: UserAvatar(
+                    userId: _batch!.tutorId,
+                    name: _batch!.tutorName,
+                    imageUrl: _batch!.tutorImageUrl,
+                    radius: 20,
                     backgroundColor: lilac,
-                    backgroundImage: _batch!.tutorImageUrl == null
-                        ? null
-                        : NetworkImage(_batch!.tutorImageUrl!),
-                    child: _batch!.tutorImageUrl == null
-                        ? Text(
-                            _batch!.tutorName.isEmpty
-                                ? '?'
-                                : _batch!.tutorName.characters.first,
-                          )
-                        : null,
                   ),
                   title: Text(_batch!.tutorName),
                   subtitle: const Text('Group host'),

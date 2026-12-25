@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../config/theme.dart';
 import '../../utils/responsive.dart';
+import '../../widgets/user_avatar.dart';
 
 abstract final class HubLayout {
  static const tablet=ResponsiveBreakpoints.tabletMin,desktop=ResponsiveBreakpoints.laptopMin;
@@ -13,9 +14,9 @@ class Panel extends StatelessWidget {
  @override Widget build(BuildContext c)=>Card(clipBehavior:Clip.antiAlias,child:InkWell(onTap:onTap,child:Padding(padding:EdgeInsets.all(padding),child:child)));
 }
 class HubAvatar extends StatelessWidget{
- const HubAvatar(this.name,{super.key,this.url,this.radius=24});
- final String name;final String? url;final double radius;
- @override Widget build(BuildContext c)=>CircleAvatar(radius:radius,backgroundColor:Theme.of(c).colorScheme.primaryContainer,foregroundImage:url?.startsWith('http')==true?NetworkImage(url!):null,onForegroundImageError:url?.startsWith('http')==true?(_,_){}:null,child:Text(name.trim().isEmpty?'?':name.trim().characters.first.toUpperCase(),style:TextStyle(fontSize:radius*.8,fontWeight:FontWeight.w800)));
+ const HubAvatar(this.name,{super.key,this.url,this.userId,this.radius=24});
+ final String name;final String? url;final String? userId;final double radius;
+ @override Widget build(BuildContext c)=>UserAvatar(userId:userId,name:name,imageUrl:url,radius:radius,backgroundColor:Theme.of(c).colorScheme.primaryContainer,nameTextStyle:TextStyle(fontSize:radius*.8,fontWeight:FontWeight.w800));
 }
 class Pill extends StatelessWidget{
  const Pill(this.label,{super.key,this.color=AppTheme.primaryColor,this.icon});

@@ -9,6 +9,7 @@ import '../../config/app_config.dart';
 import '../../models/freelance_project_model.dart';
 import '../../models/user_model.dart';
 import '../../services/user_service.dart';
+import '../../widgets/user_avatar.dart';
 import 'applicants_list_screen.dart';
 
 class ProjectDetailsScreen extends StatefulWidget {
@@ -237,13 +238,11 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
                     const SizedBox(height: 12),
                     Card(
                       child: ListTile(
-                        leading: CircleAvatar(
-                          backgroundImage: _client!.profileImageUrl != null
-                              ? NetworkImage(_client!.profileImageUrl!)
-                              : null,
-                          child: _client!.profileImageUrl == null
-                              ? Text(_client!.fullName[0])
-                              : null,
+                        leading: UserAvatar(
+                          userId: _client!.uid,
+                          name: _client!.fullName,
+                          imageUrl: _client!.profileImageUrl,
+                          radius: 20,
                         ),
                         title: Text(_client!.fullName),
                         subtitle: Text(
@@ -327,16 +326,11 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
                     Card(
                       color: AppTheme.successColor.withOpacity(0.1),
                       child: ListTile(
-                        leading: CircleAvatar(
-                          backgroundImage:
-                              _assignedFreelancer!.profileImageUrl != null
-                              ? NetworkImage(
-                                  _assignedFreelancer!.profileImageUrl!,
-                                )
-                              : null,
-                          child: _assignedFreelancer!.profileImageUrl == null
-                              ? Text(_assignedFreelancer!.fullName[0])
-                              : null,
+                        leading: UserAvatar(
+                          userId: _assignedFreelancer!.uid,
+                          name: _assignedFreelancer!.fullName,
+                          imageUrl: _assignedFreelancer!.profileImageUrl,
+                          radius: 20,
                         ),
                         title: Text(_assignedFreelancer!.fullName),
                         subtitle: Text(

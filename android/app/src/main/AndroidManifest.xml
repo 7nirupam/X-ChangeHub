@@ -55,6 +55,12 @@
 
         </activity>
 
+        <!-- Image cropper activity (uCrop) -->
+        <activity
+            android:name="com.yalantis.ucrop.UCropActivity"
+            android:screenOrientation="portrait"
+            android:theme="@style/Ucrop.CropTheme" />
+
         <!-- Flutter embedding -->
         <meta-data
             android:name="flutterEmbedding"

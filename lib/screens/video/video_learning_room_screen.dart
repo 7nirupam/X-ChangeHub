@@ -4,6 +4,7 @@ import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../config/theme.dart';
 import '../../services/webrtc_signaling_service.dart';
+import '../../widgets/user_avatar.dart';
 
 class VideoLearningRoomScreen extends StatefulWidget {
   final String exchangeId;
@@ -202,18 +203,19 @@ class _VideoLearningRoomScreenState extends State<VideoLearningRoomScreen> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    CircleAvatar(
+                    UserAvatar(
+                      userId: widget.peerId,
+                      name: widget.peerName,
+                      imageUrl: widget.peerImageUrl,
                       radius: 54,
-                      backgroundColor: AppTheme.primaryColor.withOpacity(0.3),
-                      backgroundImage: widget.peerImageUrl != null
-                          ? NetworkImage(widget.peerImageUrl!)
-                          : null,
-                      child: widget.peerImageUrl == null
-                          ? Text(
-                              widget.peerName.isNotEmpty ? widget.peerName[0].toUpperCase() : 'P',
-                              style: const TextStyle(fontSize: 42, color: Colors.white, fontWeight: FontWeight.bold),
-                            )
-                          : null,
+                      backgroundColor: AppTheme.primaryColor.withValues(
+                        alpha: 0.3,
+                      ),
+                      nameTextStyle: const TextStyle(
+                        fontSize: 42,
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     const SizedBox(height: 16),
                     Text(

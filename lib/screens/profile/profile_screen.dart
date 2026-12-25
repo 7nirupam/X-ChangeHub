@@ -16,6 +16,8 @@ import 'edit_profile_screen.dart';
 import 'privacy_policy_screen.dart';
 import 'request_verification_dialog.dart';
 import '../../widgets/verified_certificate_dialog.dart';
+import '../../widgets/user_avatar.dart';
+import '../../widgets/profile_picture_picker.dart';
 import '../admin/skill_verifications_admin_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -77,25 +79,18 @@ class ProfileScreen extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        CircleAvatar(
+                        UserAvatar(
+                          userId: user.uid,
+                          name: user.fullName,
+                          imageUrl: user.profileImageUrl,
                           radius: 34,
                           backgroundColor: Colors.white,
-                          backgroundImage: user.profileImageUrl != null
-                              ? NetworkImage(user.profileImageUrl!)
-                              : null,
-                          child: user.profileImageUrl == null
-                              ? Text(
-                                  user.fullName.isEmpty
-                                      ? '?'
-                                      : user.fullName.characters.first
-                                            .toUpperCase(),
-                                  style: const TextStyle(
-                                    color: midnight,
-                                    fontSize: 30,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                )
-                              : null,
+                          nameTextStyle: const TextStyle(
+                            color: midnight,
+                            fontSize: 30,
+                            fontWeight: FontWeight.w900,
+                          ),
+                          onTap: () => showProfilePicturePickerFlow(context),
                         ),
                         const SizedBox(width: 14),
                         Expanded(

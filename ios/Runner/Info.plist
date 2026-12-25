@@ -49,6 +49,8 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>XchangeHub requires camera access for real-time video learning sessions.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>XchangeHub needs photo library access so you can select a profile picture.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>XchangeHub requires microphone access for real-time video learning sessions.</string>
 </dict>

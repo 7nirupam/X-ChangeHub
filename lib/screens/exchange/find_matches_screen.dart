@@ -10,6 +10,7 @@ import '../../providers/auth_provider.dart';
 import '../../config/app_config.dart';
 import '../../config/theme.dart';
 import '../../widgets/exchange_dialogs.dart';
+import '../../widgets/user_avatar.dart';
 
 class FindMatchesScreen extends StatefulWidget {
   final String? initialSkill;
@@ -267,17 +268,11 @@ class _FindMatchesScreenState extends State<FindMatchesScreen> {
             final headerRow = Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                CircleAvatar(
-                  backgroundImage: user.profileImageUrl != null
-                      ? NetworkImage(user.profileImageUrl!)
-                      : null,
-                  child: user.profileImageUrl == null
-                      ? Text(
-                          user.fullName.isEmpty
-                              ? '?'
-                              : user.fullName.characters.first,
-                        )
-                      : null,
+                UserAvatar(
+                  userId: user.uid,
+                  name: user.fullName,
+                  imageUrl: user.profileImageUrl,
+                  radius: 20,
                 ),
                 const SizedBox(width: 12),
                 Expanded(

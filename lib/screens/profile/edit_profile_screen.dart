@@ -1,13 +1,12 @@
-import 'dart:io';
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:image_picker/image_picker.dart';
 import '../../providers/auth_provider.dart';
 import '../../config/theme.dart';
 import '../../config/app_config.dart';
 import '../../utils/responsive.dart';
 import '../../widgets/responsive_layout.dart';
+import '../../widgets/user_avatar.dart';
+import '../../widgets/profile_picture_picker.dart';
 
 
 class EditProfileScreen extends StatefulWidget {
@@ -24,7 +23,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   
   List<String> _selectedSkillsToTeach = [];
   List<String> _selectedSkillsToLearn = [];
-  String? _profileImagePath;
   bool _isLoading = false;
   bool _hasChanges = false;
 
@@ -43,19 +41,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       _bioController.text = user.bio ?? '';
       _selectedSkillsToTeach = List.from(user.skillsToTeach);
       _selectedSkillsToLearn = List.from(user.skillsToLearn);
-      _profileImagePath = user.profileImageUrl;
     }
-  }
-
-  ImageProvider? _getProfileImageProvider(String? path) {
-    if (path == null || path.isEmpty) return null;
-    if (path.startsWith('http://') || path.startsWith('https://')) {
-      return NetworkImage(path);
-    }
-    if (kIsWeb) {
-      return NetworkImage(path);
-    }
-    return FileImage(File(path));
   }
 
   @override
@@ -66,57 +52,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   }
 
   Future<void> _pickImage() async {
-    final ImagePicker picker = ImagePicker();
-    
-    showModalBottomSheet(
-      context: context,
-      builder: (context) => Container(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.camera_alt),
-              title: const Text('Take Photo'),
-              onTap: () async {
-                Navigator.pop(context);
-                final XFile? image = await picker.pickImage(
-                  source: ImageSource.camera,
-                  maxWidth: 512,
-                  maxHeight: 512,
-                  imageQuality: 85,
-                );
-                if (image != null) {
-                  setState(() {
-                    _profileImagePath = image.path;
-                    _hasChanges = true;
-                  });
-                }
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.photo_library),
-              title: const Text('Choose from Gallery'),
-              onTap: () async {
-                Navigator.pop(context);
-                final XFile? image = await picker.pickImage(
-                  source: ImageSource.gallery,
-                  maxWidth: 512,
-                  maxHeight: 512,
-                  imageQuality: 85,
-                );
-                if (image != null) {
-                  setState(() {
-                    _profileImagePath = image.path;
-                    _hasChanges = true;
-                  });
-                }
-              },
-            ),
-          ],
-        ),
-      ),
-    );
+    await showProfilePicturePickerFlow(context);
   }
 
   Future<void> _saveProfile() async {
@@ -136,7 +72,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         bio: _bioController.text.trim(),
         skillsToTeach: _selectedSkillsToTeach,
         skillsToLearn: _selectedSkillsToLearn,
-        // TODO: Upload profile image to Firebase Storage if _profileImagePath changed
       );
 
       // Update profile
@@ -282,20 +217,20 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 Center(
                   child: Stack(
                     children: [
-                      CircleAvatar(
+                      UserAvatar(
+                        userId: user.uid,
+                        name: user.fullName,
+                        imageUrl: user.profileImageUrl,
                         radius: 60,
-                        backgroundColor: AppTheme.primaryColor.withOpacity(0.1),
-                        backgroundImage: _getProfileImageProvider(_profileImagePath),
-                        child: _profileImagePath == null
-                            ? Text(
-                                user.fullName[0].toUpperCase(),
-                                style: const TextStyle(
-                                  fontSize: 48,
-                                  color: AppTheme.primaryColor,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              )
-                            : null,
+                        backgroundColor: AppTheme.primaryColor.withValues(
+                          alpha: 0.1,
+                        ),
+                        nameTextStyle: const TextStyle(
+                          fontSize: 48,
+                          color: AppTheme.primaryColor,
+                          fontWeight: FontWeight.bold,
+                        ),
+                        onTap: _pickImage,
                       ),
                       Positioned(
                         bottom: 0,

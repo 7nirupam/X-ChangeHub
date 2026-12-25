@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../config/theme.dart';
 import '../../models/learning_request_model.dart';
 import '../../services/learning_request_service.dart';
+import '../../widgets/user_avatar.dart';
 import 'package:timeago/timeago.dart' as timeago;
 
 class BrowseLearningRequestsScreen extends StatefulWidget {
@@ -129,17 +130,11 @@ class _BrowseLearningRequestsScreenState
             // Learner Info
             Row(
               children: [
-                CircleAvatar(
-                  backgroundImage: request.learnerImageUrl != null
-                      ? NetworkImage(request.learnerImageUrl!)
-                      : null,
-                  child: request.learnerImageUrl == null
-                      ? Text(
-                          request.learnerName.isEmpty
-                              ? '?'
-                              : request.learnerName.characters.first,
-                        )
-                      : null,
+                UserAvatar(
+                  userId: request.learnerId,
+                  name: request.learnerName,
+                  imageUrl: request.learnerImageUrl,
+                  radius: 20,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
