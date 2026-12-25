@@ -220,18 +220,18 @@ class Dashboard extends StatelessWidget {
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                  subtitle: Text(
-                    h.isWebStudioUnconfigured
-                        ? 'Open Exchanges to start a WebRTC or Zoho room'
-                        : h.premium
-                        ? 'Unlimited study time · HD'
-                        : h.error != null
-                        ? 'Time unavailable · tap to retry'
-                        : !h.loaded
-                        ? 'Checking allowance…'
-                        : '${clockTime(h.remaining)} left today · resets at midnight IST',
-                    style: const TextStyle(color: Colors.white70),
-                  ),
+                  subtitle: h.isWebStudioUnconfigured
+                      ? null
+                      : Text(
+                          h.premium
+                              ? 'Unlimited study time · HD'
+                              : h.error != null
+                              ? 'Time unavailable · tap to retry'
+                              : !h.loaded
+                              ? 'Checking allowance…'
+                              : '${clockTime(h.remaining)} left today · resets at midnight IST',
+                          style: const TextStyle(color: Colors.white70),
+                        ),
                   trailing: const Icon(
                     Icons.arrow_forward_rounded,
                     color: Colors.white,
