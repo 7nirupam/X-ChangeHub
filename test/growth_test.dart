@@ -132,9 +132,28 @@ void main() {
       );
       await t.pumpAndSettle();
 
+      final studyTile = find.ancestor(
+        of: find.text('Study Rooms'),
+        matching: find.byType(ListTile),
+      );
+      expect(find.text('Study Rooms'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: studyTile,
+          matching: find.byIcon(Icons.videocam_rounded),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: studyTile,
+          matching: find.byIcon(Icons.arrow_forward_rounded),
+        ),
+        findsOneWidget,
+      );
       expect(
         find.text('Open Exchanges to start a WebRTC or Zoho room'),
-        findsOneWidget,
+        findsNothing,
       );
       expect(find.textContaining('Time unavailable'), findsNothing);
       expect(find.textContaining('tap to retry'), findsNothing);
